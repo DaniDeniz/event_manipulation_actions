@@ -80,7 +80,7 @@ class MobilenetLSTM(nn.Module):
     def process_with_cnn(self, x):
         batch_size, channel_x, timesteps, h_x, w_x = x.shape
         x = x.permute(0, 2, 1, 3, 4)
-        conv_input = x.view(batch_size * timesteps, channel_x, h_x, w_x)
+        conv_input = torch.reshape(x, (batch_size * timesteps, channel_x, h_x, w_x))
         conv_output = self.latent_space(self.model(conv_input))
         lstm_input = conv_output.view(batch_size, timesteps, -1)
         return lstm_input
@@ -98,8 +98,6 @@ class MobilenetLSTM(nn.Module):
 
     def reset_state(self):
         self.hidden_state = None
-        self.h_x = torch.zeros(self.num_layers, 1, self.hidden_dims).cuda()  # hidden state
-        self.c_x = torch.zeros(self.num_layers, 1, self.hidden_dims).cuda()  # internal state
 
     def stateful_prediction(self, x):
         x = self.normalize_images(x)
