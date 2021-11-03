@@ -1,6 +1,7 @@
 .idea/
 *.pt
 state_dict
+trained_models/
 
 # Byte-compiled / optimized / DLL files
 __pycache__/
