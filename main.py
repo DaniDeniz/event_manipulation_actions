@@ -36,7 +36,7 @@ def train_model(dataset_dir, training_params, config_file):
                                  width_mult=width_mult)
         elif "mobilenetlstm" in m:
             from models.mobilenet_lstm import MobilenetLSTM
-            model = MobilenetLSTM(num_classes=6, hidden_dims=128)
+            model = MobilenetLSTM(num_classes=6, hidden_dims=256)
         elif "mobilenettransformer" in m:
             from models.mobilenet_transformer import MobilenetTransformer
             model = MobilenetTransformer(num_classes=6, d_model=1000)
