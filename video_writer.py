@@ -45,9 +45,3 @@ class VideoWriter(object):
     def release(self):
         self.out.release()
         self.out = None
-        
-    # Print the video writer parameters
-    def print_params(self):
-        print("Video writer params:")
-        print("  Codec: {}".format(self.fourcc))
-        print("  FPS: {}".format(self.fps))
