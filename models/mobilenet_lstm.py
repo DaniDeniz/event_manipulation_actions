@@ -46,30 +46,38 @@ class TimeDistributed(nn.Module):
 
 
 class MobilenetLSTM(nn.Module):
-    def __init__(self, num_classes, hidden_dims=128):
+    def __init__(self, num_classes, hidden_dims=128, num_lstm_layers=2):
         super(MobilenetLSTM, self).__init__()
         self.num_classes = num_classes
         self.hidden_dims = hidden_dims
+        self.latent_dim = hidden_dims
         self.model = torchvision.models.mobilenet_v3_small(pretrained=True)
         self.model.fc = Identity()
-        self.num_layers = 1
-        self.lstm = nn.LSTM(input_size=1000, hidden_size=self.hidden_dims, num_layers=self.num_layers,
+        self.latent_space = nn.Sequential(nn.Linear(1000, self.latent_dim),
+                                          nn.ReLU())
+        self.num_layers = num_lstm_layers
+        self.lstm = nn.LSTM(input_size=self.latent_dim, hidden_size=self.hidden_dims, num_layers=self.num_layers,
                             batch_first=True)
 
-        self.h_x = None
-        self.c_x = None
+        self.hidden_state = None
         self.reset_state()
 
         self.classifier = nn.Sequential(
-            nn.Dropout(0.5),
-            nn.Linear(self.hidden_dims, num_classes),
+            nn.Dropout(0.25),
+            nn.Linear(self.hidden_dims, self.hidden_dims // 2),
+            nn.ReLU(),
+            nn.Dropout(0.25),
+            nn.Linear(self.hidden_dims // 2, num_classes)
         )
 
     def replace_classifier(self, num_classes):
         self.num_classes = num_classes
         self.classifier = nn.Sequential(
-            nn.Dropout(0.5),
-            nn.Linear(self.hidden_dims, num_classes)
+            nn.Dropout(0.25),
+            nn.Linear(self.hidden_dims, self.hidden_dims // 2),
+            nn.ReLU(),
+            nn.Dropout(0.25),
+            nn.Linear(self.hidden_dims // 2, num_classes)
         )
 
     def transfer_learning(self, num_classes):
@@ -78,49 +86,54 @@ class MobilenetLSTM(nn.Module):
 
         self.replace_classifier(num_classes)
 
+    def fine_tuning(self):
+        for p in self.parameters():
+            p.requires_grad = True
+
+        for p in self.model.parameters():
+            p.requires_grad = False
+
     def forward(self, x):
         # If nº of channels is equal to 1, reshape to have 3
         if x.size(1) == 1:
             x = torch.cat((x, x, x), dim=1)
-        timesteps = x.size(2)
-        result_cnn = []
-        for i in range(timesteps):
-            input_t = x[:, :, i, ...]
-            output = self.model(input_t)
-            result_cnn.append(output)
-        x = torch.stack(result_cnn, dim=1)
-        # x = x.view(x.size(1), x.size(0), x.size(2))
-
-        out, hidden = self.lstm(x)
+            
+        batch_size, channel_x, timesteps, h_x, w_x = x.shape
+        conv_input = x.view(batch_size * timesteps, channel_x, h_x, w_x)
+        conv_output = self.latent_space(self.model(conv_input))
+        lstm_input = conv_output.view(batch_size, timesteps, -1)
+        
+        out, hidden = self.lstm(lstm_input, None)
 
         x = out[:, -1, :].contiguous().view(-1, self.hidden_dims)
         x = self.classifier(x)
         return x
 
     def reset_state(self):
-        self.h_x = torch.zeros(self.num_layers, 1, self.hidden_dims).cuda()  # hidden state
-        self.c_x = torch.zeros(self.num_layers, 1, self.hidden_dims).cuda()  # internal state
+        self.hidden_state = None
+
 
     def stateful_prediction(self, x):
         # If nº of channels is equal to 1, reshape to have 3
         if x.size(1) == 1:
             x = torch.cat((x, x, x), dim=1)
-        result_cnn = [self.model(x)]
-        x = torch.stack(result_cnn, dim=1)
+            
+        batch_size, channel_x, timesteps,  h_x, w_x = x.shape
+        conv_input = x.view(batch_size * timesteps, channel_x, h_x, w_x)
+        conv_output = self.model(conv_input)
+        lstm_input = conv_output.view(batch_size, timesteps, -1)
 
-        out, (self.h_x, self.c_x) = self.lstm(x, (self.h_x, self.c_x))
+        out, self.hidden_state = self.lstm(lstm_input, self.hidden_state)
 
         x = out[:, -1, :].contiguous().view(-1, self.hidden_dims)
         x = self.classifier(x)
         return x
 
 
-
 if __name__ == '__main__':
-    from thop import profile
     from ptflops import get_model_complexity_info
     import torch.nn.functional as F
-    B, C, T, H, W = 1, 1, 60, 112, 112
+    B, C, T, H, W = 5, 1, 60, 112, 112
     input_tensor = torch.randn(B, C, T, H, W)
     model = MobilenetLSTM(num_classes=6, hidden_dims=64)
 
@@ -136,8 +149,6 @@ if __name__ == '__main__':
             output = F.softmax(model.stateful_prediction(dark_image), dim=1)
 
     pytorch_total_params = sum(p.numel() for p in model.parameters() if p.requires_grad)
-
-    # flops, prms = profile(model, input_size=(B, C, T, H, W))
 
     macs, params = get_model_complexity_info(model, (C, T, H, W), as_strings=True,
                                              print_per_layer_stat=True, verbose=True)
