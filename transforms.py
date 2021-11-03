@@ -1,0 +1,319 @@
+import cv2
+import torch
+
+import event_to_image
+import numpy as np
+import random
+from PIL import Image, ImageOps
+from collections import defaultdict
+
+
+class RandomTimeWindow:
+    def __init__(self, video_length_s=2):
+        self.video_length = video_length_s
+        self.video_length_in_microseconds = video_length_s * 1e6
+
+    def __call__(self, sample):
+        events = sample["events"]
+        events["t"] -= events["t"][0]
+        first_event_t = events["t"][0]
+        last_event_t = events["t"][-1]
+        last_selectable_event = int(last_event_t - self.video_length_in_microseconds)
+        if last_selectable_event < 0:
+            remaining_time = -1 * last_selectable_event
+            while remaining_time > 0:
+                idx = np.argmax(events["t"] >= remaining_time)
+                if idx == 0:
+                    idx = events["ts"].shape[0] - 1
+                    remaining_time -= events["t"][-1]
+                else:
+                    remaining_time = 0
+                    last_selectable_event = 0
+                aux_last_event_ts = events["t"][idx]
+                events["t"] = np.append(events["t"], events["t"][:idx + 1] + aux_last_event_ts)
+                events["x"] = np.append(events["x"], events["x"][:idx + 1])
+                events["y"] = np.append(events["y"], events["y"][:idx + 1])
+                events["p"] = np.append(events["p"], events["p"][:idx + 1])
+
+        first_event_selected = random.randint(first_event_t, last_selectable_event)
+        time_start = first_event_selected
+        final_time = time_start + self.video_length_in_microseconds
+
+        idx_start = np.argmax(events["t"] >= time_start)
+        # Find the index of the first occurrence when the value is greater or equal to the desired duration
+        idx = np.argmax(events["t"] >= final_time)
+
+        if idx == 0:
+            idx = events["t"].shape[0] - 1
+        # We sum 1 to the index to include in slicing operations
+        last_event_selected = idx + 1
+
+        events["x"] = events["x"][idx_start:last_event_selected]
+        events["y"] = events["y"][idx_start:last_event_selected]
+        events["t"] = events["t"][idx_start:last_event_selected]
+        events["p"] = events["p"][idx_start:last_event_selected]
+        sample["events"] = events
+        return sample
+
+
+class EventToFrames:
+    def __init__(self, width=110, height=70, time_span_ms=16):
+        self.width = width
+        self.height = height
+        self.time_span_ms = time_span_ms
+
+    def __call__(self, sample):
+        events = sample["events"]
+        list_of_frames = event_to_image.compose_frame_in_ms(events["x"], events["y"],
+                                                            events["t"], events["p"],
+                                                            self.time_span_ms,
+                                                            max_h=self.height,
+                                                            max_w=self.width)
+        frames = np.array(list_of_frames)
+        sample["frames"] = frames
+        del sample["events"]
+        return sample
+
+
+class RescaleTensor:
+    def __init__(self, scale, offset=0):
+        self.scale = scale
+        self.offset = offset
+
+    def __call__(self, sample):
+        frames = sample["frames"]
+        frames *= self.scale
+        frames += self.offset
+        sample["frames"] = frames
+        return sample
+
+
+class AddPaddingToSquareVideo:
+    def __init__(self):
+        pass
+
+    def __call__(self, sample):
+        frames = sample["frames"]
+        frames_padded = []
+
+        def padding(img, desired_size):
+            delta_width = desired_size - img.size[0]
+            delta_height = desired_size - img.size[1]
+            pad_width = delta_width // 2
+            pad_height = delta_height // 2
+            padding_ = (pad_width, pad_height, delta_width - pad_width, delta_height - pad_height)
+            return ImageOps.expand(img, padding_)
+
+        for f in frames:
+            image = Image.fromarray(f)
+            expected_size = f.shape[0] if f.shape[0] >= f.shape[1] else f.shape[1]
+            frames_padded.append(np.array(padding(image, expected_size)))
+        sample["frames"] = np.array(frames_padded)
+        return sample
+
+
+class VideoToTensor:
+    # Convert Video from (T, H, W, C) to (C, T, H, W)
+    def __call__(self, sample):
+        frames = sample["frames"]
+        if len(frames.shape) < 4:
+            frames = np.expand_dims(frames, axis=-1)
+            # frames = np.concatenate((frames, frames, frames), axis=-1)
+
+        frames = np.transpose(frames, (3, 0, 1, 2))
+        frames = frames.astype(np.float32)
+        sample["frames"] = torch.from_numpy(frames).contiguous()
+        return sample
+
+
+class PILtoNDArray:
+    def __call__(self, sample):
+        frames_list = []
+        for f in sample["frames"]:
+            frames_list.append(np.array(f))
+        sample["frames"] = np.array(frames_list)
+        return sample
+
+
+class TensorToVideo:
+    def __call__(self, sample):
+        frames = sample["frames"]
+        frames = frames.numpy()
+        frames = np.transpose(frames, (1, 2, 3, 0))
+        sample["frames"] = frames.astype(np.uint8)
+        # sample["frames"] = frames
+        return sample
+
+
+class MaxFramesPerTimestep:
+    def __init__(self, max_timesteps):
+        self.max_timesteps = max_timesteps
+
+    def __call__(self, sample):
+        frames = sample["frames"]
+        if frames.shape[0] > self.max_timesteps:
+            sample["frames"] = frames[:self.max_timesteps]
+        else:
+            frames_left = self.max_timesteps - frames.shape[0]
+            if len(frames.shape) < 4:
+                zeros = np.zeros((frames_left, frames.shape[1], frames.shape[2]))
+            else:
+                zeros = np.zeros((frames_left, frames.shape[1], frames.shape[2], frames.shape[3]))
+            sample["frames"] = np.concatenate((frames, zeros), axis=0)
+
+        # print("Nº Frames:", sample["frames"].shape[0], sample["events_id"])
+        return sample
+
+
+class ReduceNoise:
+    def __call__(self, sample):
+        frames = sample["frames"]
+        frames_blur = []
+        for f in frames:
+            orig_h, orig_w = f.shape[0], f.shape[1]
+            f = cv2.resize(f, None, fx=1.10, fy=1.10)
+            x = cv2.medianBlur(f, 3)
+            # x = cv2.GaussianBlur(f, [3, 3], 0)
+            x = cv2.resize(x, (orig_h, orig_w))
+            frames_blur.append(x)
+        sample["frames"] = np.array(frames_blur)
+        return sample
+
+
+class FormatEventsForTesting:
+    def __init__(self, video_length_s=2, window_slide_s=0.5):
+        self.video_length = video_length_s
+        self.window_slide = window_slide_s
+        self.video_length_in_microseconds = video_length_s * 1e6
+        self.window_slide_in_microseconds = self.window_slide * 1e6
+
+    def __call__(self, sample):
+        events = sample["events"]
+        events["t"] -= events["t"][0]
+        new_events = defaultdict(list)
+        while events["t"].shape[0] > 0:
+            idx = np.argmax(events["t"] >= (events["t"][0] + self.video_length_in_microseconds))
+            idx = idx if idx > 0 else events["t"].shape[0] - 1
+            new_events["t"].append(events["t"][:idx + 1])
+            new_events["x"].append(events["x"][:idx + 1])
+            new_events["y"].append(events["y"][:idx + 1])
+            new_events["p"].append(events["p"][:idx + 1])
+
+            remove_until_idx = np.argmax(events["t"] >= (events["t"][0] + self.window_slide_in_microseconds))
+
+            # If we reach the end of the events with a video length lower than the required, we dont select more events
+            remove_until_idx = remove_until_idx if idx != events["t"].shape[0] - 1 else idx
+
+            events["t"] = events["t"][remove_until_idx + 1:]
+            events["x"] = events["x"][remove_until_idx + 1:]
+            events["y"] = events["y"][remove_until_idx + 1:]
+            events["p"] = events["p"][remove_until_idx + 1:]
+        sample["events"] = new_events
+        return sample
+
+
+class EventToFramesTest:
+    def __init__(self, width=110, height=70, time_span_ms=16):
+        self.individual_events_to_frames = EventToFrames(width=width, height=height, time_span_ms=time_span_ms)
+
+    def __call__(self, sample):
+        clips_list = []
+        events = sample["events"]
+        n_clips = len(events["t"])
+        for i in range(n_clips):
+            clips_list.append(
+                self.individual_events_to_frames(
+                    {"events": {
+                        "t": events["t"][i],
+                        "x": events["x"][i],
+                        "y": events["y"][i],
+                        "p": events["p"][i],
+                        }
+                    }
+                )["frames"])
+        del sample["events"]
+        sample["clips"] = clips_list
+        return sample
+
+
+class AddPaddingToSquareVideoTest:
+    def __init__(self):
+        self.padding_to_square = AddPaddingToSquareVideo()
+
+    def __call__(self, sample):
+        clips_list = []
+        clips = sample["clips"]
+        n_clips = len(clips)
+        for i in range(n_clips):
+            clips_list.append(
+                self.padding_to_square(
+                    {"frames": clips[i]})["frames"])
+        sample["clips"] = clips_list
+        return sample
+
+
+class ReduceNoiseTest:
+    def __init__(self):
+        self.reduce_noise = ReduceNoise()
+
+    def __call__(self, sample):
+        clips_list = []
+        clips = sample["clips"]
+        n_clips = len(clips)
+        for i in range(n_clips):
+            clips_list.append(
+                self.reduce_noise(
+                    {"frames": clips[i]})["frames"])
+        sample["clips"] = clips_list
+        return sample
+
+
+class MaxFramesPerTimestepTest:
+    def __init__(self, max_timesteps):
+        self.max_frames_per_timestep = MaxFramesPerTimestep(max_timesteps=max_timesteps)
+
+    def __call__(self, sample):
+        clips_list = []
+        clips = sample["clips"]
+        n_clips = len(clips)
+        for i in range(n_clips):
+            clips_list.append(
+                self.max_frames_per_timestep(
+                    {"frames": clips[i]})["frames"])
+        sample["clips"] = clips_list
+        return sample
+
+
+class VideoToTensorTest:
+    def __init__(self):
+        self.video_to_tensor = VideoToTensor()
+
+    def __call__(self, sample):
+        frames = np.array(sample["clips"])
+        if len(frames.shape) < 5:
+            frames = np.expand_dims(frames, axis=-1)
+
+        frames = np.transpose(frames, (4, 0, 1, 2, 3))
+        frames = frames.astype(np.float32)
+        sample["frames"] = torch.from_numpy(frames).contiguous()
+        del sample["clips"]
+        return sample
+
+
+class ResizeClipsTest:
+    def __init__(self, size):
+        self.size = size
+
+    def __call__(self, sample):
+        clips_list = []
+        clips = sample["clips"]
+        n_clips = len(clips)
+        for i in range(n_clips):
+            new_frames = []
+            for f in clips[i]:
+                new_frames.append(
+                    cv2.resize(f, (self.size, self.size)))
+            new_frames = np.array(new_frames)
+            clips_list.append(new_frames)
+        sample["clips"] = clips_list
+        return sample

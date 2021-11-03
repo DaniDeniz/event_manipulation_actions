@@ -1,0 +1,59 @@
+dataset: E:/Datasets/DavisHandSegments/data/organized_splitted_2
+models:
+#  - s3dg
+#  - rgbi3d
+#  - mobilenetv2
+#  - shufflenetv2
+  - resnetlstm
+training_params:
+  epochs: [60, 10, 100]
+  learning_rate: 3e-4
+  fps: 20
+  frames_size: 112
+  video_length_s: 2
+  patience: 5
+  data_loader:
+    batch_size: 8
+    num_workers: 8
+  model_properties:
+    width_mult: 1.
+only_items: true
+
+classes:
+  cup:
+    0: drink
+    1: pound
+    2: shake
+    3: move
+    4: pour
+  stone:
+    0: pound
+    1: move
+    2: play
+    3: grind
+    4: carve
+  sponge:
+    0: squeeze
+    1: flip
+    2: wash
+    3: wipe
+    4: scratch
+  spoon:
+    0: scoop
+    1: stir
+    2: hit
+    3: eat
+    4: sprinkle
+  knife:
+    0: cut
+    1: chop
+    2: poke a hole
+    3: peel
+    4: spread
+  spatula:
+    0: flip
+    1: actionA
+    2: actionB
+    3: actionC
+    4: actionD
+

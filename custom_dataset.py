@@ -1,0 +1,98 @@
+from torch.utils.data import DataLoader, random_split
+from torchvision import transforms as transf
+import pytorchvideo.transforms
+import torchvision
+import load_data
+from transforms import RandomTimeWindow, EventToFrames, AddPaddingToSquareVideo, \
+    VideoToTensor, TensorToVideo, RescaleTensor, MaxFramesPerTimestep, ReduceNoise, \
+    FormatEventsForTesting, EventToFramesTest, AddPaddingToSquareVideoTest, ReduceNoiseTest, \
+    MaxFramesPerTimestepTest, VideoToTensorTest, ResizeClipsTest
+
+
+def get_frames_and_time_span(training_params):
+    fps = training_params["fps"]
+    time_span = int(1 / fps * 1000)
+    n_frames = int(training_params["video_length_s"] * 1000 / time_span)
+    return time_span, n_frames
+
+
+def train_and_validation_transform(training_params):
+    time_span, n_frames = get_frames_and_time_span(training_params)
+
+    transform_function = transf.Compose([RandomTimeWindow(video_length_s=training_params["video_length_s"]),
+                                         EventToFrames(width=70, height=110, time_span_ms=time_span),
+                                         AddPaddingToSquareVideo(),
+                                         # ReduceNoise(),
+                                         MaxFramesPerTimestep(max_timesteps=n_frames),
+                                         VideoToTensor(),
+                                         RescaleTensor(scale=1 / 255., offset=0),
+                                         pytorchvideo.transforms.ApplyTransformToKey(
+                                             key="frames",
+                                             transform=transf.Compose([
+                                                 pytorchvideo.transforms.RandomShortSideScale(
+                                                     min_size=training_params["frames_size"],
+                                                     max_size=training_params["frames_size"] + 20),
+                                                 #
+                                                 torchvision.transforms.RandomCrop(training_params["frames_size"]),
+                                                 torchvision.transforms.RandomHorizontalFlip(p=0.5)
+                                             ])),
+                                         # RescaleTensor(scale=255, offset=0),
+                                         # TensorToVideo(),
+                                         ])
+    return transform_function
+
+
+def test_transform(training_params):
+    time_span, n_frames = get_frames_and_time_span(training_params)
+    transform_function_test = transf.Compose([
+        FormatEventsForTesting(video_length_s=training_params["video_length_s"], window_slide_s=0.5),
+        EventToFramesTest(width=70, height=110, time_span_ms=time_span),
+        AddPaddingToSquareVideoTest(),
+        # ReduceNoiseTest(),
+        MaxFramesPerTimestepTest(max_timesteps=n_frames),
+        ResizeClipsTest(size=training_params["frames_size"]),
+        VideoToTensorTest(),
+        RescaleTensor(scale=1 / 255., offset=0),
+
+    ])
+    return transform_function_test
+
+
+def get_training_data(training_params, dataset_dir, only_items=False):
+    train_dir = "{}/train".format(dataset_dir)
+    transform_function = train_and_validation_transform(training_params=training_params)
+    train = load_data.DAVISHandsDataset(dataset_directory=train_dir, transform=transform_function,
+                                        only_items_labels=only_items)
+    data_loader_params = training_params.get("data_loader")
+    data_loader_train = DataLoader(train, batch_size=data_loader_params.get("batch_size"),
+                                   shuffle=True,
+                                   num_workers=data_loader_params.get("num_workers"),
+                                   pin_memory=True)
+    return data_loader_train
+
+
+def get_validation_data(training_params, dataset_dir, only_items=False):
+    val_dir = "{}/validation".format(dataset_dir)
+    transform_function = train_and_validation_transform(training_params=training_params)
+    val = load_data.DAVISHandsDataset(dataset_directory=val_dir, transform=transform_function,
+                                      only_items_labels=only_items)
+    data_loader_params = training_params.get("data_loader")
+    data_loader_val = DataLoader(val,
+                                 batch_size=data_loader_params.get("batch_size")*2,
+                                 num_workers=data_loader_params.get("num_workers"),
+                                 pin_memory=True)
+    return data_loader_val
+
+
+def get_test_data(training_params, dataset_dir, only_items=False):
+    test_dir = "{}/test".format(dataset_dir)
+    transform_function = test_transform(training_params=training_params)
+
+    test = load_data.DAVISHandsDataset(dataset_directory=test_dir, transform=transform_function,
+                                       only_items_labels=only_items)
+
+    data_loader_params = training_params.get("data_loader")
+    data_loader_test = DataLoader(test, batch_size=1,
+                                  num_workers=data_loader_params.get("num_workers"),
+                                  pin_memory=True)
+    return data_loader_test
