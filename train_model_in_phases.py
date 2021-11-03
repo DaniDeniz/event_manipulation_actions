@@ -39,8 +39,7 @@ def train_phase_3(base_model_dir, model_name, training_params, dataset_dir):
         return True
     model = train_utils.get_trained_model(base_model_dir, "weights_{}".format(phase_id - 1))
 
-    for param in model.parameters():
-        param.requires_grad = True
+    model.fine_tuning()
 
     # Finetuning all the model layers
     data_loader_train = custom_dataset.get_training_data(training_params, dataset_dir, only_items=False)
