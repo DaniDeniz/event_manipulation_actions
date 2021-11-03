@@ -120,6 +120,10 @@ class MobileNetV2(nn.Module):
 
         self.replace_classifier(num_classes)
 
+    def fine_tuning(self):
+        for p in self.parameters():
+            p.requires_grad = True
+
     def forward(self, x):
         x = self.features(x)
         x = F.avg_pool3d(x, x.data.size()[-3:])
@@ -146,7 +150,6 @@ class MobileNetV2(nn.Module):
 
 
 if __name__ == "__main__":
-    from thop import profile
     model = MobileNetV2(num_classes=600, sample_size=112, width_mult=1.)
     # model = model.cuda()
     # model = nn.DataParallel(model, device_ids=None)
@@ -157,9 +160,6 @@ if __name__ == "__main__":
     output = model(input_var)
     print(output.shape)
     pytorch_total_params = sum(p.numel() for p in model.parameters() if p.requires_grad)
-    print("Total number of trainable parameters: ", pytorch_total_params)
-    flops, prms = profile(model, input_size=(1, 1, 60, 112, 112))
-    print("Total number of FLOPs: ", flops)
 
     from ptflops import get_model_complexity_info
 
@@ -167,5 +167,4 @@ if __name__ == "__main__":
                                              print_per_layer_stat=True, verbose=True)
     print('{:<30}  {:<8}'.format('Computational complexity: ', macs))
     print('{:<30}  {:<8}'.format('Number of parameters: ', params))
-    print("Total number of FLOPs: ", flops)
     print("Total number of trainable parameters: ", pytorch_total_params)

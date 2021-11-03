@@ -97,6 +97,13 @@ class MobilenetTransformer(nn.Module):
 
         self.replace_classifier(num_classes)
 
+    def fine_tuning(self):
+        for p in self.parameters():
+            p.requires_grad = True
+
+        for p in self.model.parameters():
+            p.requires_grad = False
+
     def forward(self, x):
         # If nº of channels is equal to 1, reshape to have 3
         if x.size(1) == 1:

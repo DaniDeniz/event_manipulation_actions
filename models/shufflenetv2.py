@@ -169,6 +169,10 @@ class ShuffleNetV2(nn.Module):
 
         self.replace_classifier(num_classes)
 
+    def fine_tuning(self):
+        for p in self.parameters():
+            p.requires_grad = True
+
     def forward(self, x):
         out = self.conv1(x)
         out = self.maxpool(out)
@@ -181,7 +185,6 @@ class ShuffleNetV2(nn.Module):
 
 
 if __name__ == "__main__":
-    from thop import profile
     B, C, T, H, W = 1, 1, 60, 112, 112
     input_tensor = torch.randn(B, C, T, H, W)
     model = ShuffleNetV2(num_classes=30, sample_size=112, in_channels=1)
@@ -190,5 +193,3 @@ if __name__ == "__main__":
     print(output.size())
     pytorch_total_params = sum(p.numel() for p in model.parameters() if p.requires_grad)
     print("Total number of trainable parameters: ", pytorch_total_params)
-    flops, prms = profile(model, input_size=(B, C, T, H, W))
-    print("Total number of FLOPs: ", flops)

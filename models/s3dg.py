@@ -361,6 +361,10 @@ class S3DG(nn.Module):
         for p in self.logits.parameters():
             p.requires_grad = True
 
+    def fine_tuning(self):
+        for p in self.parameters():
+            p.requires_grad = True
+
     def forward(self, x):
         x = self.conv1(x)
         x = self.max_pool1(x)
@@ -381,7 +385,6 @@ class S3DG(nn.Module):
 
 
 if __name__ == '__main__':
-    from thop import profile
     B, C, T, H, W = 1, 1, 60, 100, 100
     input_tensor = torch.randn(B, C, T, H, W)
     model = S3DG(num_classes=30)

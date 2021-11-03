@@ -176,6 +176,10 @@ class RGBI3D(nn.Module):
         for p in self.logits.parameters():
             p.requires_grad = True
 
+    def fine_tuning(self):
+        for p in self.parameters():
+            p.requires_grad = True
+
     def forward(self, x):
         x = self.conv1(x)
         x = self.max_pooling1(x)
@@ -198,7 +202,6 @@ class RGBI3D(nn.Module):
 
 
 if __name__ == '__main__':
-    from thop import profile
     B, C, T, H, W = 1, 1, 60, 112, 112
     input_tensor = torch.randn(B, C, T, H, W)
     model = RGBI3D(num_classes=30)
@@ -207,5 +210,4 @@ if __name__ == '__main__':
     print(output.size())
     pytorch_total_params = sum(p.numel() for p in model.parameters() if p.requires_grad)
     print("Total number of trainable parameters: ", pytorch_total_params)
-    flops, prms = profile(model, input_size=(B, C, T, H, W))
     print("Total number of FLOPs: ", flops)
