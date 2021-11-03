@@ -12,14 +12,14 @@ class Identity(nn.Module):
 
 
 class MobilenetLSTM(nn.Module):
-    def __init__(self, num_classes, hidden_dims=128, num_lstm_layers=2):
+    def __init__(self, num_classes, hidden_dims=128, num_lstm_layers=1):
         super(MobilenetLSTM, self).__init__()
         self.num_classes = num_classes
         self.hidden_dims = hidden_dims
         self.latent_dim = hidden_dims
-        self.model = torchvision.models.mobilenet_v3_small(pretrained=True)
-        self.model.fc = Identity()
-        self.latent_space = nn.Sequential(nn.Linear(1000, self.latent_dim),
+        self.model = torchvision.models.mobilenet_v2(pretrained=True)
+        self.model.classifier = Identity()
+        self.latent_space = nn.Sequential(nn.Linear(1280, self.latent_dim),
                                           nn.ReLU())
         self.num_layers = num_lstm_layers
         self.lstm = nn.LSTM(input_size=self.latent_dim, hidden_size=self.hidden_dims, num_layers=self.num_layers,
@@ -35,6 +35,9 @@ class MobilenetLSTM(nn.Module):
             nn.Dropout(0.25),
             nn.Linear(self.hidden_dims // 2, num_classes)
         )
+
+        for p in self.model.parameters():
+            p.requires_grad = False
 
     def replace_classifier(self, num_classes):
         self.num_classes = num_classes
@@ -56,18 +59,33 @@ class MobilenetLSTM(nn.Module):
         for p in self.parameters():
             p.requires_grad = True
 
-        for p in self.model.parameters():
-            p.requires_grad = False
+        # for p in self.model.parameters():
+        #     p.requires_grad = False
 
-    def forward(self, x):
+    @staticmethod
+    def normalize_images(x):
         # If nº of channels is equal to 1, reshape to have 3
         if x.size(1) == 1:
             x = torch.cat((x, x, x), dim=1)
-            
+        x[:, 0] -= 0.485
+        x[:, 0] /= 0.229
+        x[:, 1] -= 0.456
+        x[:, 1] /= 0.224
+        x[:, 2] -= 0.406
+        x[:, 2] /= 0.225
+        return x
+
+    def process_with_cnn(self, x):
         batch_size, channel_x, timesteps, h_x, w_x = x.shape
         conv_input = x.view(batch_size * timesteps, channel_x, h_x, w_x)
         conv_output = self.latent_space(self.model(conv_input))
         lstm_input = conv_output.view(batch_size, timesteps, -1)
+        return lstm_input
+
+    def forward(self, x):
+        x = self.normalize_images(x)
+            
+        lstm_input = self.process_with_cnn(x)
         
         out, hidden = self.lstm(lstm_input, None)
 
@@ -78,16 +96,10 @@ class MobilenetLSTM(nn.Module):
     def reset_state(self):
         self.hidden_state = None
 
-
     def stateful_prediction(self, x):
-        # If nº of channels is equal to 1, reshape to have 3
-        if x.size(1) == 1:
-            x = torch.cat((x, x, x), dim=1)
-            
-        batch_size, channel_x, timesteps,  h_x, w_x = x.shape
-        conv_input = x.view(batch_size * timesteps, channel_x, h_x, w_x)
-        conv_output = self.model(conv_input)
-        lstm_input = conv_output.view(batch_size, timesteps, -1)
+        x = self.normalize_images(x)
+
+        lstm_input = self.process_with_cnn(x)
 
         out, self.hidden_state = self.lstm(lstm_input, self.hidden_state)
 
@@ -99,9 +111,9 @@ class MobilenetLSTM(nn.Module):
 if __name__ == '__main__':
     from ptflops import get_model_complexity_info
     import torch.nn.functional as F
-    B, C, T, H, W = 5, 1, 60, 112, 112
+    B, C, T, H, W = 1, 1, 60, 112, 112
     input_tensor = torch.randn(B, C, T, H, W)
-    model = MobilenetLSTM(num_classes=6, hidden_dims=64)
+    model = MobilenetLSTM(num_classes=6, hidden_dims=256)
 
     print(model)
     output = model(input_tensor)
@@ -110,9 +122,9 @@ if __name__ == '__main__':
     dark_image = torch.zeros(B, C, H, W, dtype=torch.float)
 
     model.eval()
-    with torch.no_grad():
-        for i in range(60):
-            output = F.softmax(model.stateful_prediction(dark_image), dim=1)
+    # with torch.no_grad():
+    #     for i in range(60):
+    #         output = F.softmax(model.stateful_prediction(dark_image), dim=1)
 
     pytorch_total_params = sum(p.numel() for p in model.parameters() if p.requires_grad)
 
