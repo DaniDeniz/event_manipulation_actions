@@ -26,6 +26,8 @@ class MobilenetLSTM(nn.Module):
                             batch_first=True)
 
         self.hidden_state = None
+        self.h_x = None
+        self.c_x = None
         self.reset_state()
 
         self.classifier = nn.Sequential(
@@ -77,6 +79,7 @@ class MobilenetLSTM(nn.Module):
 
     def process_with_cnn(self, x):
         batch_size, channel_x, timesteps, h_x, w_x = x.shape
+        x = x.permute(0, 2, 1, 3, 4)
         conv_input = x.view(batch_size * timesteps, channel_x, h_x, w_x)
         conv_output = self.latent_space(self.model(conv_input))
         lstm_input = conv_output.view(batch_size, timesteps, -1)
@@ -95,9 +98,13 @@ class MobilenetLSTM(nn.Module):
 
     def reset_state(self):
         self.hidden_state = None
+        self.h_x = torch.zeros(self.num_layers, 1, self.hidden_dims).cuda()  # hidden state
+        self.c_x = torch.zeros(self.num_layers, 1, self.hidden_dims).cuda()  # internal state
 
     def stateful_prediction(self, x):
         x = self.normalize_images(x)
+        if len(x.shape) < 5:
+            x = torch.reshape(x, (x.shape[0], x.shape[1], 1, x.shape[2], x.shape[3]))
 
         lstm_input = self.process_with_cnn(x)
 
@@ -122,9 +129,9 @@ if __name__ == '__main__':
     dark_image = torch.zeros(B, C, H, W, dtype=torch.float)
 
     model.eval()
-    # with torch.no_grad():
-    #     for i in range(60):
-    #         output = F.softmax(model.stateful_prediction(dark_image), dim=1)
+    with torch.no_grad():
+        for i in range(60):
+            output = F.softmax(model.stateful_prediction(dark_image), dim=1)
 
     pytorch_total_params = sum(p.numel() for p in model.parameters() if p.requires_grad)
 
