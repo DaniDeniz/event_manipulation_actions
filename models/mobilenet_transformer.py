@@ -53,7 +53,7 @@ class MobilenetTransformer(nn.Module):
         self.num_layers = num_layers
         self.positional_encoding = PositionalEncoding(d_model, max_len=100)
         encoder_layer = nn.TransformerEncoderLayer(d_model=self.d_model, nhead=self.num_heads, dropout=0.1,
-                                                   batch_first=False, activation="relu", layer_norm_eps=layer_norm_eps)
+                                                   batch_first=False, activation="gelu", layer_norm_eps=layer_norm_eps)
         encoder_norm = nn.LayerNorm(self.d_model, eps=layer_norm_eps)
         self.transformer_encoder = nn.TransformerEncoder(encoder_layer=encoder_layer, num_layers=self.num_layers,
                                                          norm=encoder_norm)
