@@ -47,8 +47,7 @@ class MobilenetTransformer(nn.Module):
         self.model = torchvision.models.mobilenet_v2(pretrained=True)
         self.model.classifier = Identity()
         self.latent_dim = d_model
-        self.latent_space = nn.Sequential(nn.Linear(1280, self.latent_dim),
-                                          nn.ReLU())
+        self.latent_space = nn.Sequential(nn.Linear(1280, self.latent_dim),)
         self.num_heads = num_heads
         self.num_layers = num_layers
         self.positional_encoding = PositionalEncoding(d_model, max_len=100)
@@ -122,7 +121,7 @@ class MobilenetTransformer(nn.Module):
     def process_with_cnn(self, x):
         batch_size, channel_x, timesteps, h_x, w_x = x.shape
         x = x.permute(0, 2, 1, 3, 4)
-        conv_input = torch.reshape(x, (batch_size * timesteps, channel_x, h_x, w_x))
+        conv_input = x.view(batch_size * timesteps, channel_x, h_x, w_x)
         conv_output = self.latent_space(self.model(conv_input))
         x = conv_output.view(batch_size, timesteps, -1)
         return x
@@ -151,6 +150,7 @@ class MobilenetTransformer(nn.Module):
         self.feature_queue = None
 
     def add_to_features_queue(self, x):
+        x = x.permute(1, 0, 2)
         if self.feature_queue is None:
             self.feature_queue = x
         else:
@@ -168,9 +168,9 @@ class MobilenetTransformer(nn.Module):
 
         x = self.process_with_cnn(x)
 
-        out = self.positional_encoding(x.permute(1, 0, 2))
+        x = self.add_to_features_queue(x)
 
-        out = self.add_to_features_queue(out)
+        out = self.positional_encoding(x)
 
         if self.use_mask:
             mask = self.generate_square_subsequent_mask(out.size(0), x.get_device())
