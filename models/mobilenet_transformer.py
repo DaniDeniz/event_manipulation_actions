@@ -37,10 +37,11 @@ class PositionalEncoding(nn.Module):
 
 class MobilenetTransformer(nn.Module):
     def __init__(self, num_classes, d_model=256, layer_norm_eps=1e-5, num_heads=2, num_layers=2,
-                 max_features_queue_size=60):
+                 max_features_queue_size=60, use_mask=False):
         super(MobilenetTransformer, self).__init__()
         self.max_features_queue_size = max_features_queue_size
         self.feature_queue = None
+        self.use_mask = use_mask
         self.num_classes = num_classes
         self.d_model = d_model
         self.model = torchvision.models.mobilenet_v2(pretrained=True)
@@ -131,10 +132,11 @@ class MobilenetTransformer(nn.Module):
         x = self.process_with_cnn(x)
 
         out = self.positional_encoding(x.permute(1, 0, 2))
-
-        mask = self.generate_square_subsequent_mask(out.size(0), x.get_device())
-
-        out = self.transformer_encoder(out, mask)
+        if self.use_mask:
+            mask = self.generate_square_subsequent_mask(out.size(0), x.get_device())
+            out = self.transformer_encoder(out, mask)
+        else:
+            out = self.transformer_encoder(out)
 
         out = out.permute(1, 0, 2)
 
@@ -169,9 +171,12 @@ class MobilenetTransformer(nn.Module):
         out = self.positional_encoding(x.permute(1, 0, 2))
 
         out = self.add_to_features_queue(out)
-        mask = self.generate_square_subsequent_mask(out.size(0), x.get_device())
 
-        out = self.transformer_encoder(out, mask)
+        if self.use_mask:
+            mask = self.generate_square_subsequent_mask(out.size(0), x.get_device())
+            out = self.transformer_encoder(out, mask)
+        else:
+            out = self.transformer_encoder(out)
 
         out = out.permute(1, 0, 2)
 
@@ -188,14 +193,14 @@ if __name__ == '__main__':
     from ptflops import get_model_complexity_info
     import torch.nn.functional as F
     B, C, T, H, W = 1, 1, 60, 112, 112
-    input_tensor = torch.randn(B, C, T, H, W).cuda()
-    model = MobilenetTransformer(num_classes=6, d_model=256)
-    model.cuda()
+    input_tensor = torch.randn(B, C, T, H, W)
+    model = MobilenetTransformer(num_classes=6, d_model=256, num_heads=4, num_layers=2)
+
     print(model)
     output = model(input_tensor)
     print(output.size())
 
-    dark_image = torch.zeros(B, C, H, W, dtype=torch.float).cuda()
+    dark_image = torch.zeros(B, C, H, W, dtype=torch.float)
 
     model.eval()
     with torch.no_grad():
