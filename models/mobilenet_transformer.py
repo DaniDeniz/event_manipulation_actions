@@ -47,7 +47,8 @@ class MobilenetTransformer(nn.Module):
         self.model = torchvision.models.mobilenet_v2(pretrained=True)
         self.model.classifier = Identity()
         self.latent_dim = d_model
-        self.latent_space = nn.Sequential(nn.Linear(1280, self.latent_dim),)
+        self.latent_space = nn.Sequential(nn.Linear(1280, self.latent_dim),
+                                          nn.ReLU())
         self.num_heads = num_heads
         self.num_layers = num_layers
         self.positional_encoding = PositionalEncoding(d_model, max_len=100)
