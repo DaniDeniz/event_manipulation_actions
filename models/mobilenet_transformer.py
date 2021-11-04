@@ -188,13 +188,12 @@ class MobilenetTransformer(nn.Module):
         return x
 
 
-
 if __name__ == '__main__':
     from ptflops import get_model_complexity_info
     import torch.nn.functional as F
     B, C, T, H, W = 1, 1, 60, 112, 112
     input_tensor = torch.randn(B, C, T, H, W)
-    model = MobilenetTransformer(num_classes=6, d_model=256, num_heads=4, num_layers=2)
+    model = MobilenetTransformer(num_classes=6, d_model=256, num_heads=4, num_layers=1)
 
     print(model)
     output = model(input_tensor)
