@@ -121,7 +121,7 @@ class MobilenetTransformer(nn.Module):
     def process_with_cnn(self, x):
         batch_size, channel_x, timesteps, h_x, w_x = x.shape
         x = x.permute(0, 2, 1, 3, 4)
-        conv_input = x.view(batch_size * timesteps, channel_x, h_x, w_x)
+        conv_input = torch.reshape(x, (batch_size * timesteps, channel_x, h_x, w_x))
         conv_output = self.latent_space(self.model(conv_input))
         x = conv_output.view(batch_size, timesteps, -1)
         return x
