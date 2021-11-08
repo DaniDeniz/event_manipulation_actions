@@ -27,35 +27,37 @@ def plot_points_on_background(y, x, background, points_color=[0, 0, 255]):
 
 def compose_decaying_time_surface_in_ms_polarity(polarity_values, x_values, y_values,
                                                  ts_values, time_span=16, max_h=110, max_w=70,
-                                                 use_polarity=False):
+                                                 use_polarity=False, max_surfaces_to_compute=3):
     time_span_microseconds = time_span * 1000
     ts_values_for_iterate = ts_values
     list_of_frames = []
-    prev_idx = 0
+    idx_list = []
+
     while ts_values_for_iterate.shape[0] > 0:
         aux_idx = event_to_image.find_idx_by_time(ts_values_for_iterate, time_span_microseconds)
-        idx = prev_idx + aux_idx
-        prev_idx = idx
+        idx_list.append(aux_idx)
+        idx = sum(idx_list)
+
         polarity = polarity_values[:idx] == 1
         x_negative = x_values[:idx][~polarity].astype(np.int)
         y_negative = y_values[:idx][~polarity].astype(np.int)
         x_positive = x_values[:idx][polarity].astype(np.int)
         y_positive = y_values[:idx][polarity].astype(np.int)
-        ts_positive = ts_values[:idx][polarity]
-        ts_negative = ts_values[:idx][~polarity]
+        ts_positive = ts_values[:idx][polarity].astype(np.float)
+        ts_negative = ts_values[:idx][~polarity].astype(np.float)
         last_ts = ts_values[:idx][-1]
 
         positive_frame = np.zeros((max_w, max_h), np.float32)
         if len(ts_positive) > 0:
-            positive_frame[x_positive, y_positive] = [
-                math.exp((current_ts - last_ts) / time_span_microseconds) for current_ts in ts_positive
-            ]
+            aux = ts_positive - last_ts
+            aux /= time_span_microseconds
+            positive_frame[x_positive, y_positive] = np.exp(aux)
 
         negative_frame = np.zeros((max_w, max_h), np.float32)
         if len(ts_negative) > 0:
-            negative_frame[x_negative, y_negative] = [
-                math.exp((current_ts - last_ts) / time_span_microseconds) for current_ts in ts_negative
-            ]
+            aux = ts_negative - last_ts
+            aux /= time_span_microseconds
+            negative_frame[x_negative, y_negative] = np.exp(aux)
         if use_polarity:
             current_frame = np.full((max_w, max_h, 3), 0, dtype=np.float32)
             current_frame[:, :, 0] = positive_frame
@@ -69,6 +71,12 @@ def compose_decaying_time_surface_in_ms_polarity(polarity_values, x_values, y_va
 
         list_of_frames.append(current_frame)
         ts_values_for_iterate = ts_values_for_iterate[aux_idx:]
+        if len(idx_list) == max_surfaces_to_compute:
+            polarity_values = polarity_values[idx_list[0]:]
+            x_values = x_values[idx_list[0]:]
+            y_values = y_values[idx_list[0]:]
+            ts_values = ts_values[idx_list[0]:]
+            del idx_list[0]
 
     return list_of_frames
 
