@@ -103,7 +103,7 @@ class EventToFramesPolarity:
                                                                        ts_values, time_span=self.time_span_ms,
                                                                        max_h=self.height, max_w=self.width)
         sample["frames"] = np.array(list_of_frames)
-
+        del sample["events"]
         return sample
 
 
@@ -128,7 +128,7 @@ class EventToDecayingTimeSurface:
                                                                                        max_w=self.width,
                                                                                        use_polarity=self.use_polarity)
         sample["frames"] = np.array(list_of_frames)
-
+        del sample["events"]
         return sample
 
 
