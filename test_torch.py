@@ -17,9 +17,9 @@ def test_model(model, dataloader, loss, device):
     for batch in Bar(dataloader):
         x, y = batch
         x_frames = x["frames"]
-        x_frames = x_frames.view(x_frames.size(-4), x_frames.size(-5),
-                                 x_frames.size(-3), x_frames.size(-2),
-                                 x_frames.size(-1))
+        x_frames = x_frames.permute(0, 2, 1, 3, 4, 5)
+        _, batch_size, channels, timesteps, height, width = x_frames.shape
+        x_frames = torch.reshape(x_frames, (-1, channels, timesteps, height, width))
 
         with torch.no_grad():
             y_hat = model(x_frames.to(device))
