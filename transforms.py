@@ -381,3 +381,17 @@ class ResizeClipsTest:
             clips_list.append(new_frames)
         sample["clips"] = clips_list
         return sample
+
+
+class RandomShortSideScale:
+    def __init__(self, min_size, max_size):
+        self.target_size = random.randint(min_size, max_size)
+
+    def __call__(self, sample):
+        frames = sample["frames"]
+        frames_list = []
+        for f in frames:
+            x = cv2.resize(f, (self.target_size, self.target_size), interpolation=cv2.INTER_LINEAR)
+            frames_list.append(x)
+        sample["frames"] = np.array(frames_list)
+        return sample
