@@ -146,8 +146,8 @@ class RescaleTensor:
 
 
 class AddPaddingToSquareVideo:
-    def __init__(self):
-        pass
+    def __init__(self, target_size):
+        self.target_size = target_size
 
     def __call__(self, sample):
         frames = sample["frames"]
@@ -163,8 +163,8 @@ class AddPaddingToSquareVideo:
 
         for f in frames:
             image = Image.fromarray(f)
-            expected_size = f.shape[0] if f.shape[0] >= f.shape[1] else f.shape[1]
-            frames_padded.append(np.array(padding(image, expected_size)))
+            # expected_size = f.shape[0] if f.shape[0] >= f.shape[1] else f.shape[1]
+            frames_padded.append(np.array(padding(image, self.target_size)))
         sample["frames"] = np.array(frames_padded)
         return sample
 
