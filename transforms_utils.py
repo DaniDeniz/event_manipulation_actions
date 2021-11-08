@@ -27,7 +27,7 @@ def plot_points_on_background(y, x, background, points_color=[0, 0, 255]):
 
 def compose_decaying_time_surface_in_ms_polarity(polarity_values, x_values, y_values,
                                                  ts_values, time_span=16, max_h=110, max_w=70,
-                                                 use_polarity=False, max_surfaces_to_compute=3):
+                                                 use_polarity=False, max_surfaces_to_compute=4):
     time_span_microseconds = time_span * 1000
     ts_values_for_iterate = ts_values
     list_of_frames = []
