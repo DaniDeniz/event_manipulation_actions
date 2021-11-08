@@ -6,6 +6,7 @@ import numpy as np
 import random
 from PIL import Image, ImageOps
 from collections import defaultdict
+import transforms_utils
 
 
 class RandomTimeWindow:
@@ -56,8 +57,19 @@ class RandomTimeWindow:
         return sample
 
 
+class EventToTimeSurface:
+    def __init__(self, width=70, height=110, time_span_ms=16, polarity=False):
+        if polarity:
+            self.fn = EventToFramesPolarity(width, height, time_span_ms)
+        else:
+            self.fn = EventToFrames(width, height, time_span_ms)
+
+    def __call__(self, sample):
+        return self.fn(sample)
+
+
 class EventToFrames:
-    def __init__(self, width=110, height=70, time_span_ms=16):
+    def __init__(self, width=70, height=110, time_span_ms=16):
         self.width = width
         self.height = height
         self.time_span_ms = time_span_ms
@@ -72,6 +84,51 @@ class EventToFrames:
         frames = np.array(list_of_frames)
         sample["frames"] = frames
         del sample["events"]
+        return sample
+
+
+class EventToFramesPolarity:
+    def __init__(self, width=70, height=110, time_span_ms=16):
+        self.width = width
+        self.height = height
+        self.time_span_ms = time_span_ms
+
+    def __call__(self, sample):
+        events = sample["events"]
+        polarity = events["p"]
+        x_values = events["x"]
+        y_values = events["y"]
+        ts_values = events["t"]
+        list_of_frames = transforms_utils.compose_frame_in_ms_polarity(polarity, x_values, y_values,
+                                                                       ts_values, time_span=self.time_span_ms,
+                                                                       max_h=self.height, max_w=self.width)
+        sample["frames"] = np.array(list_of_frames)
+
+        return sample
+
+
+class EventToDecayingTimeSurface:
+    def __init__(self, width=70, height=110, time_span_ms=16, polarity=False):
+        self.width = width
+        self.height = height
+        self.time_span_ms = time_span_ms
+        self.use_polarity = polarity
+
+    def __call__(self, sample):
+        events = sample["events"]
+        polarity = events["p"]
+        x_values = events["x"]
+        y_values = events["y"]
+        ts_values = events["t"]
+
+        list_of_frames = transforms_utils.compose_decaying_time_surface_in_ms_polarity(polarity, x_values, y_values,
+                                                                                       ts_values,
+                                                                                       time_span=self.time_span_ms,
+                                                                                       max_h=self.height,
+                                                                                       max_w=self.width,
+                                                                                       use_polarity=self.use_polarity)
+        sample["frames"] = np.array(list_of_frames)
+
         return sample
 
 
@@ -213,8 +270,15 @@ class FormatEventsForTesting:
 
 
 class EventToFramesTest:
-    def __init__(self, width=110, height=70, time_span_ms=16):
-        self.individual_events_to_frames = EventToFrames(width=width, height=height, time_span_ms=time_span_ms)
+    def __init__(self, width=110, height=70, time_span_ms=16, use_polarity=False, use_decaying=False):
+        if use_decaying:
+            self.individual_events_to_frames = EventToDecayingTimeSurface(width=width, height=height,
+                                                                          time_span_ms=time_span_ms,
+                                                                          polarity=use_polarity)
+        else:
+            self.individual_events_to_frames = EventToTimeSurface(width=width, height=height,
+                                                                  time_span_ms=time_span_ms,
+                                                                  polarity=use_polarity)
 
     def __call__(self, sample):
         clips_list = []
@@ -237,8 +301,8 @@ class EventToFramesTest:
 
 
 class AddPaddingToSquareVideoTest:
-    def __init__(self):
-        self.padding_to_square = AddPaddingToSquareVideo()
+    def __init__(self, target_size):
+        self.padding_to_square = AddPaddingToSquareVideo(target_size=target_size)
 
     def __call__(self, sample):
         clips_list = []
