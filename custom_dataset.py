@@ -3,7 +3,7 @@ from torchvision import transforms as transf
 import pytorchvideo.transforms
 import torchvision
 import load_data
-from transforms import RandomTimeWindow, EventToFrames, AddPaddingToSquareVideo, \
+from transforms import RandomTimeWindow, EventToTimeSurface, EventToDecayingTimeSurface, AddPaddingToSquareVideo, \
     VideoToTensor, TensorToVideo, RescaleTensor, MaxFramesPerTimestep, ReduceNoise, \
     FormatEventsForTesting, EventToFramesTest, AddPaddingToSquareVideoTest, ReduceNoiseTest, \
     MaxFramesPerTimestepTest, VideoToTensorTest, ResizeClipsTest
@@ -19,9 +19,18 @@ def get_frames_and_time_span(training_params):
 def train_and_validation_transform(training_params):
     time_span, n_frames = get_frames_and_time_span(training_params)
 
+    event_to_frame = EventToDecayingTimeSurface(width=70,
+                                                height=110,
+                                                time_span_ms=time_span,
+                                                polarity=training_params["use_polarity"]) \
+        if training_params["decaying_time_surface"] else \
+        EventToTimeSurface(width=70, height=110,
+                           time_span_ms=time_span,
+                           polarity=training_params["use_polarity"])
+
     transform_function = transf.Compose([RandomTimeWindow(video_length_s=training_params["video_length_s"]),
-                                         EventToFrames(width=70, height=110, time_span_ms=time_span),
-                                         AddPaddingToSquareVideo(),
+                                         event_to_frame,
+                                         AddPaddingToSquareVideo(target_size=training_params["frames_size"]),
                                          # ReduceNoise(),
                                          MaxFramesPerTimestep(max_timesteps=n_frames),
                                          VideoToTensor(),
@@ -29,11 +38,6 @@ def train_and_validation_transform(training_params):
                                          pytorchvideo.transforms.ApplyTransformToKey(
                                              key="frames",
                                              transform=transf.Compose([
-                                                 pytorchvideo.transforms.RandomShortSideScale(
-                                                     min_size=training_params["frames_size"],
-                                                     max_size=training_params["frames_size"] + 20),
-                                                 #
-                                                 torchvision.transforms.RandomCrop(training_params["frames_size"]),
                                                  torchvision.transforms.RandomHorizontalFlip(p=0.5)
                                              ])),
                                          # RescaleTensor(scale=255, offset=0),
@@ -46,11 +50,12 @@ def test_transform(training_params):
     time_span, n_frames = get_frames_and_time_span(training_params)
     transform_function_test = transf.Compose([
         FormatEventsForTesting(video_length_s=training_params["video_length_s"], window_slide_s=0.5),
-        EventToFramesTest(width=70, height=110, time_span_ms=time_span),
-        AddPaddingToSquareVideoTest(),
+        EventToFramesTest(width=70, height=110, time_span_ms=time_span,
+                          use_polarity=training_params["use_polarity"],
+                          use_decaying=training_params["decaying_time_surface"]),
+        AddPaddingToSquareVideoTest(target_size=training_params["frames_size"]),
         # ReduceNoiseTest(),
         MaxFramesPerTimestepTest(max_timesteps=n_frames),
-        ResizeClipsTest(size=training_params["frames_size"]),
         VideoToTensorTest(),
         RescaleTensor(scale=1 / 255., offset=0),
 

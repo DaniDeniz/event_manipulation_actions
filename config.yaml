@@ -1,14 +1,18 @@
-dataset: E:/Datasets/DavisHandSegments/data/organized_splitted_2
+dataset:
+  - E:/Datasets/DavisHandSegments/data/organized_splitted_2
 models:
 #  - s3dg
 #  - rgbi3d
 #  - mobilenetv2
 #  - shufflenetv2
-  - resnetlstm
+#  - mobilenetlstm
+  - mobilenettransformer
 training_params:
   epochs: [60, 10, 100]
   learning_rate: 3e-4
-  fps: 20
+  fps: 30
+  use_polarity: false
+  decaying_time_surface: true
   frames_size: 112
   video_length_s: 2
   patience: 5
@@ -17,7 +21,7 @@ training_params:
     num_workers: 8
   model_properties:
     width_mult: 1.
-only_items: true
+only_items: false
 
 classes:
   cup:
