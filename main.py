@@ -7,13 +7,14 @@ def train_model(dataset_dir, training_params, config_file):
     time_span, n_frames = custom_dataset.get_frames_and_time_span(training_params)
 
     models_list_names = config_file.get("models")
+    in_channels = 3 if training_params["use_polarity"] else 1
     for m in models_list_names:
         if "rgbi3d" in m:
             from models.rgbi3d import RGBI3D
-            model = RGBI3D(num_classes=6, in_channels=1)
+            model = RGBI3D(num_classes=6, in_channels=in_channels)
         elif "s3dg" in m:
             from models.s3dg import S3DG
-            model = S3DG(num_classes=6, in_channels=1)
+            model = S3DG(num_classes=6, in_channels=in_channels)
         elif "mobilenetv2" in m:
             from models.mobilenetv2 import MobileNetV2
             model_properties = training_params.get("model_properties")
@@ -21,7 +22,7 @@ def train_model(dataset_dir, training_params, config_file):
             if model_properties is not None:
                 width_mult = model_properties.get("width_mult") \
                     if model_properties.get("width_mult") is not None else width_mult
-            model = MobileNetV2(num_classes=6, in_channels=1,
+            model = MobileNetV2(num_classes=6, in_channels=in_channels,
                                 sample_size=training_params["frames_size"],
                                 width_mult=width_mult)
         elif "shufflenet" in m:
@@ -31,7 +32,7 @@ def train_model(dataset_dir, training_params, config_file):
             if model_properties is not None:
                 width_mult = model_properties.get("width_mult") \
                     if model_properties.get("width_mult") is not None else width_mult
-            model = ShuffleNetV2(num_classes=6, in_channels=1,
+            model = ShuffleNetV2(num_classes=6, in_channels=in_channels,
                                  sample_size=training_params["frames_size"],
                                  width_mult=width_mult)
         elif "mobilenetlstm" in m:
