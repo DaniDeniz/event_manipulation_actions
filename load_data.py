@@ -1,9 +1,6 @@
 import numpy as np
-import scipy.io as sio
 import torch
 from torch.utils.data import Dataset
-from torch.utils.data.dataset import T_co
-import torch.nn.functional as F
 import yaml
 import os
 
@@ -33,17 +30,22 @@ def get_labels_items():
     return final_classes_labels
 
 
-def load_segment(segment_path):
-    segment = sio.loadmat(segment_path)["segmented_td"][0][0]
-    x_values = np.reshape(segment["x"], (-1,)) - 1
-    y_values = np.reshape(segment["y"], (-1,)) - 1
-    ts_values = (np.reshape(segment["ts"], (-1,))).astype(np.int64)
-    p_values = np.reshape(segment["p"], (-1,))
+def load_segment(segment_path, get_frame_size=False):
+    segment = np.load(segment_path, allow_pickle=True).item()
+    x_values = segment["x"]
+    y_values = segment["y"]
+    ts_values = segment["ts"].astype(np.int64)
+    p_values = segment["p"]
+    max_w = segment["max_width"]
+    max_h = segment["max_height"]
     segment = {"x": x_values,
                "y": y_values,
                "t": ts_values,
                "p": p_values}
-    return order_segment_by_time(segment)
+    segment = order_segment_by_time(segment)
+    if get_frame_size:
+        return segment, (max_h, max_w)
+    return segment
 
 
 def order_segment_by_time(segment):

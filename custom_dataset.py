@@ -19,12 +19,12 @@ def get_frames_and_time_span(training_params):
 def train_and_validation_transform(training_params):
     time_span, n_frames = get_frames_and_time_span(training_params)
 
-    event_to_frame = EventToDecayingTimeSurface(width=70,
-                                                height=110,
+    event_to_frame = EventToDecayingTimeSurface(width=training_params["event_width"],
+                                                height=training_params["event_height"],
                                                 time_span_ms=time_span,
                                                 polarity=training_params["use_polarity"]) \
         if training_params["decaying_time_surface"] else \
-        EventToTimeSurface(width=70, height=110,
+        EventToTimeSurface(width=training_params["event_width"], height=training_params["event_height"],
                            time_span_ms=time_span,
                            polarity=training_params["use_polarity"])
 
@@ -50,7 +50,9 @@ def test_transform(training_params):
     time_span, n_frames = get_frames_and_time_span(training_params)
     transform_function_test = transf.Compose([
         FormatEventsForTesting(video_length_s=training_params["video_length_s"], window_slide_s=0.5),
-        EventToFramesTest(width=70, height=110, time_span_ms=time_span,
+        EventToFramesTest(width=training_params["event_width"],
+                          height=training_params["event_height"],
+                          time_span_ms=time_span,
                           use_polarity=training_params["use_polarity"],
                           use_decaying=training_params["decaying_time_surface"]),
         AddPaddingToSquareVideoTest(target_size=training_params["frames_size"]),

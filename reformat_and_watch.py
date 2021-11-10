@@ -12,12 +12,13 @@ def examine_original_dataset(time_span, desired_fps):
     with open('config.yaml', 'r') as f:
         config_file = yaml.full_load(f)
     dataset_dir = config_file.get("dataset")
+    dataset_dir = dataset_dir[0]
     dest_directory = "{}/../tracking_event_mp4".format(dataset_dir)
-    executor = concurrent.futures.ProcessPoolExecutor(max_workers=16)
+    # executor = concurrent.futures.ProcessPoolExecutor(max_workers=16)
     for directory in os.listdir(dataset_dir):
         subject, item, _ = directory.split("_")
         for individual_videos in os.listdir(os.path.join(dataset_dir, directory)):
-            executor.submit(save_video, dataset_dir,
+           save_video(dataset_dir,
                             directory, individual_videos,
                             time_span, desired_fps, dest_directory)
             # visualize_video(dataset_dir, directory, individual_videos, time_span, subject, item)
@@ -37,7 +38,7 @@ def visualize_video(dataset_dir, directory, individual_videos, time_span, subjec
 
 def visualize_frames(list_of_frames, time_span=16, window_name="Frame"):
     for frame in list_of_frames:
-        frame = cv2.applyColorMap(frame, cv2.COLORMAP_MAGMA)
+        # frame = cv2.applyColorMap(frame, cv2.COLORMAP_MAGMA)
         frame = cv2.resize(frame, None, fx=4, fy=4)
         # frame = cv2.rotate(frame, cv2.ROTATE_90_CLOCKWISE)
         cv2.imshow(window_name, frame)
@@ -142,7 +143,6 @@ def save_generated_videos(list_of_frames, time_span, fps,  base_dir, video_name)
     for f in list_of_frames:
         frame = cv2.applyColorMap(f, cv2.COLORMAP_MAGMA)
         frame = cv2.resize(frame, None, fx=4, fy=4)
-        frame = cv2.rotate(frame, cv2.ROTATE_90_CLOCKWISE)
         list_of_frames_2.append(frame)
     out_w = VideoWriter(base_dir=base_dir, fps=fps)
     out_w.write(video_name, np.array(list_of_frames_2))

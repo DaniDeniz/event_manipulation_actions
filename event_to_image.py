@@ -1,15 +1,16 @@
 import numpy as np
 import os
-import scipy.io as sio
 import cv2
 import load_data
 
 
 def process_segment(dataset_dir, directory, individual_videos, time_span):
-    segment = load_data.load_segment(os.path.join(dataset_dir, directory, individual_videos))
-    # time_span = 16
+    segment, (max_h, max_w) = load_data.load_segment(os.path.join(dataset_dir, directory, individual_videos),
+                                                     get_frame_size=True)
+
     list_of_frames = compose_frame_in_ms(segment["x"], segment["y"],
-                                         segment["t"], segment["p"], time_span=time_span)
+                                         segment["t"], segment["p"], time_span=time_span,
+                                         max_h=max_h, max_w=max_w)
     return list_of_frames
 
 
@@ -28,13 +29,11 @@ def find_idx_by_time(ts_values, time_span_microseconds):
 
 def process_raw_composed_frame(frame):
     frame = cv2.normalize(frame, None, 0, 255, cv2.NORM_MINMAX)
-    frame = cv2.rotate(frame, cv2.ROTATE_90_CLOCKWISE)
-    # frame = np.reshape(frame, (frame.shape[0], frame.shape[1], 1))
     frame = frame.astype(np.uint8)
     return frame
 
 
-def compose_frame_in_ms(x_values, y_values, ts_values, p_values, time_span=16, max_h=110, max_w=70):
+def compose_frame_in_ms(x_values, y_values, ts_values, p_values, time_span=16, max_h=256, max_w=256):
     time_span_microseconds = time_span * 1000
     list_of_frames = []
     while ts_values.shape[0] > 0:
@@ -42,12 +41,10 @@ def compose_frame_in_ms(x_values, y_values, ts_values, p_values, time_span=16, m
         x_ = x_values[0:idx]
         y_ = y_values[0:idx]
 
-        # Inverted height and width because the image is going to be rotated 90 degrees
-        current_frame = np.zeros((max_w, max_h))
-        current_frame[x_, y_] = (ts_values[0:idx] - ts_values[0])
+        current_frame = np.zeros((max_h, max_w))
+        current_frame[y_, x_] = (ts_values[0:idx] - ts_values[0])
         current_frame = process_raw_composed_frame(current_frame)
         list_of_frames.append(current_frame)
-
         x_values = x_values[idx:]
         y_values = y_values[idx:]
         ts_values = ts_values[idx:]
