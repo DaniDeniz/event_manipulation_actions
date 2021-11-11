@@ -8,7 +8,7 @@ def compare_models_results(trained_models_dir):
     accuracy_six_classes = defaultdict(list)
     accuracy_thirty_classes = defaultdict(list)
 
-    tau = int(trained_models_dir.split('/')[-1].split('_')[-1][3:])
+    tau = int(trained_models_dir.split('/')[-1].split('_')[3][3:])
     for trained_model_dir in os.listdir(trained_models_dir):
         if not os.path.isdir(os.path.join(trained_models_dir, trained_model_dir)):
             continue
