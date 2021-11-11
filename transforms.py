@@ -163,8 +163,9 @@ class AddPaddingToSquareVideo:
 
         for f in frames:
             image = Image.fromarray(f)
-            # expected_size = f.shape[0] if f.shape[0] >= f.shape[1] else f.shape[1]
-            frames_padded.append(np.array(padding(image, self.target_size)))
+            expected_size = f.shape[0] if f.shape[0] >= f.shape[1] else f.shape[1]
+            expected_size = expected_size if expected_size > self.target_size else self.target_size
+            frames_padded.append(np.array(padding(image, expected_size)))
         sample["frames"] = np.array(frames_padded)
         return sample
 
@@ -391,7 +392,42 @@ class RandomShortSideScale:
         frames = sample["frames"]
         frames_list = []
         for f in frames:
-            x = cv2.resize(f, (self.target_size, self.target_size), interpolation=cv2.INTER_LINEAR)
+            x = cv2.resize(f, (self.target_size, self.target_size), interpolation=cv2.INTER_NEAREST)
             frames_list.append(x)
         sample["frames"] = np.array(frames_list)
+        return sample
+
+
+class RemoveIsolatedPixels:
+    def __init__(self):
+        pass
+
+    def __call__(self, sample):
+        frames = sample["frames"]
+        frames_list = []
+        for f in frames:
+            new_frame = np.zeros_like(f)
+            if len(f.shape) > 2 and f.shape[-1] == 3:
+                for i in range(f.shape[-1]):
+                    new_frame[..., i] = transforms_utils.remove_isolated_pixels(f[..., i])
+            else:
+                new_frame = transforms_utils.remove_isolated_pixels(f)
+            frames_list.append(new_frame)
+        sample["frames"] = np.array(frames_list)
+        return sample
+
+
+class RemoveIsolatedPixelsTest:
+    def __init__(self):
+        self.remove_isolated = RemoveIsolatedPixels()
+
+    def __call__(self, sample):
+        clips_list = []
+        clips = sample["clips"]
+        n_clips = len(clips)
+        for i in range(n_clips):
+            clips_list.append(
+                self.remove_isolated(
+                    {"frames": clips[i]})["frames"])
+        sample["clips"] = clips_list
         return sample

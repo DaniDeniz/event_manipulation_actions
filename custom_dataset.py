@@ -6,7 +6,7 @@ import load_data
 from transforms import RandomTimeWindow, EventToTimeSurface, EventToDecayingTimeSurface, AddPaddingToSquareVideo, \
     VideoToTensor, TensorToVideo, RescaleTensor, MaxFramesPerTimestep, ReduceNoise, \
     FormatEventsForTesting, EventToFramesTest, AddPaddingToSquareVideoTest, ReduceNoiseTest, \
-    MaxFramesPerTimestepTest, VideoToTensorTest, ResizeClipsTest
+    MaxFramesPerTimestepTest, VideoToTensorTest, ResizeClipsTest, RemoveIsolatedPixels, RemoveIsolatedPixelsTest
 
 
 def get_frames_and_time_span(training_params):
@@ -31,7 +31,7 @@ def train_and_validation_transform(training_params):
     transform_function = transf.Compose([RandomTimeWindow(video_length_s=training_params["video_length_s"]),
                                          event_to_frame,
                                          AddPaddingToSquareVideo(target_size=training_params["frames_size"]),
-                                         # ReduceNoise(),
+                                         RemoveIsolatedPixels(),
                                          MaxFramesPerTimestep(max_timesteps=n_frames),
                                          VideoToTensor(),
                                          RescaleTensor(scale=1 / 255., offset=0),
@@ -56,7 +56,7 @@ def test_transform(training_params):
                           use_polarity=training_params["use_polarity"],
                           use_decaying=training_params["decaying_time_surface"]),
         AddPaddingToSquareVideoTest(target_size=training_params["frames_size"]),
-        # ReduceNoiseTest(),
+        RemoveIsolatedPixelsTest(),
         MaxFramesPerTimestepTest(max_timesteps=n_frames),
         VideoToTensorTest(),
         RescaleTensor(scale=1 / 255., offset=0),

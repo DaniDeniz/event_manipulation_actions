@@ -134,3 +134,21 @@ def process_polarity_frame(x_positive, y_positive, x_negative, y_negative, width
         y, x, points_on_background, [0, 0, 255]
     )
     return points_on_background
+
+
+def remove_isolated_pixels(image, c=8):
+    connectivity = c
+
+    output = cv2.connectedComponentsWithStats(image, connectivity, cv2.CV_32S)
+
+    num_stats = output[0]
+    labels = output[1]
+    stats = output[2]
+
+    new_image = image.copy()
+
+    for label in range(num_stats):
+        if stats[label, cv2.CC_STAT_AREA] == 1:
+            new_image[labels == label] = 0
+
+    return new_image
