@@ -5,8 +5,8 @@ import torchvision
 import load_data
 from transforms import RandomTimeWindow, EventToTimeSurface, EventToDecayingTimeSurface, AddPaddingToSquareVideo, \
     VideoToTensor, TensorToVideo, RescaleTensor, MaxFramesPerTimestep, ReduceNoise, \
-    FormatEventsForTesting, EventToFramesTest, AddPaddingToSquareVideoTest, ReduceNoiseTest, \
-    MaxFramesPerTimestepTest, VideoToTensorTest, ResizeClipsTest, RemoveIsolatedPixels, RemoveIsolatedPixelsTest
+    FormatEventsForTesting, EventToFramesTest, AddPaddingToSquareVideoTest, ResizeClipsTest, \
+    MaxFramesPerTimestepTest, VideoToTensorTest, RandomShortSideScale, RemoveIsolatedPixels, RemoveIsolatedPixelsTest
 
 
 def get_frames_and_time_span(training_params):
@@ -32,12 +32,16 @@ def train_and_validation_transform(training_params):
                                          event_to_frame,
                                          RemoveIsolatedPixels(),
                                          AddPaddingToSquareVideo(target_size=training_params["frames_size"]),
+                                         RandomShortSideScale(min_size=training_params["frames_size"],
+                                                              max_size=int(training_params["frames_size"] * 1.2)),
                                          MaxFramesPerTimestep(max_timesteps=n_frames),
                                          VideoToTensor(),
                                          RescaleTensor(scale=1 / 255., offset=0),
                                          pytorchvideo.transforms.ApplyTransformToKey(
                                              key="frames",
                                              transform=transf.Compose([
+                                                 torchvision.transforms.RandomRotation(degrees=10),
+                                                 torchvision.transforms.RandomCrop(training_params["frames_size"]),
                                                  torchvision.transforms.RandomHorizontalFlip(p=0.5)
                                              ])),
                                          # RescaleTensor(scale=255, offset=0),
@@ -57,6 +61,7 @@ def test_transform(training_params):
                           use_decaying=training_params["decaying_time_surface"]),
         RemoveIsolatedPixelsTest(),
         AddPaddingToSquareVideoTest(target_size=training_params["frames_size"]),
+        ResizeClipsTest(size=training_params["frames_size"]),
         MaxFramesPerTimestepTest(max_timesteps=n_frames),
         VideoToTensorTest(),
         RescaleTensor(scale=1 / 255., offset=0),
