@@ -431,3 +431,12 @@ class RemoveIsolatedPixelsTest:
                     {"frames": clips[i]})["frames"])
         sample["clips"] = clips_list
         return sample
+
+
+class TwoCropTransform:
+    """Create two crops of the same video"""
+    def __init__(self, transform):
+        self.transform = transform
+
+    def __call__(self, x):
+        return [self.transform(x.copy()), self.transform(x)]
