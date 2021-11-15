@@ -33,7 +33,7 @@ def train_and_validation_transform(training_params):
                                          RemoveIsolatedPixels(),
                                          AddPaddingToSquareVideo(target_size=training_params["frames_size"]),
                                          RandomShortSideScale(min_size=training_params["frames_size"],
-                                                              max_size=int(training_params["frames_size"] * 1.2)),
+                                                              max_size=int(training_params["frames_size"] * 1.1)),
                                          MaxFramesPerTimestep(max_timesteps=n_frames),
                                          VideoToTensor(),
                                          RescaleTensor(scale=1 / 255., offset=0),
