@@ -6,7 +6,8 @@ import load_data
 from transforms import RandomTimeWindow, EventToTimeSurface, EventToDecayingTimeSurface, AddPaddingToSquareVideo, \
     VideoToTensor, TensorToVideo, RescaleTensor, MaxFramesPerTimestep, ReduceNoise, \
     FormatEventsForTesting, EventToFramesTest, AddPaddingToSquareVideoTest, ResizeClipsTest, \
-    MaxFramesPerTimestepTest, VideoToTensorTest, RandomShortSideScale, RemoveIsolatedPixels, RemoveIsolatedPixelsTest
+    MaxFramesPerTimestepTest, VideoToTensorTest, RandomShortSideScale, RemoveIsolatedPixels,\
+    RemoveIsolatedPixelsTest, TwoCropTransform
 
 
 def get_frames_and_time_span(training_params):
@@ -70,9 +71,11 @@ def test_transform(training_params):
     return transform_function_test
 
 
-def get_training_data(training_params, dataset_dir, only_items=False):
+def get_training_data(training_params, dataset_dir, only_items=False, contrastive_learning=False):
     train_dir = "{}/train".format(dataset_dir)
     transform_function = train_and_validation_transform(training_params=training_params)
+    if contrastive_learning:
+        transform_function = TwoCropTransform(transform_function)
     train = load_data.DAVISHandsDataset(dataset_directory=train_dir, transform=transform_function,
                                         only_items_labels=only_items)
     data_loader_params = training_params.get("data_loader")
@@ -83,9 +86,11 @@ def get_training_data(training_params, dataset_dir, only_items=False):
     return data_loader_train
 
 
-def get_validation_data(training_params, dataset_dir, only_items=False):
+def get_validation_data(training_params, dataset_dir, only_items=False, contrastive_learning=False):
     val_dir = "{}/validation".format(dataset_dir)
     transform_function = train_and_validation_transform(training_params=training_params)
+    if contrastive_learning:
+        transform_function = TwoCropTransform(transform_function)
     val = load_data.DAVISHandsDataset(dataset_directory=val_dir, transform=transform_function,
                                       only_items_labels=only_items)
     data_loader_params = training_params.get("data_loader")
