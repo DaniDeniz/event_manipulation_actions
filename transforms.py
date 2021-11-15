@@ -377,7 +377,7 @@ class ResizeClipsTest:
             new_frames = []
             for f in clips[i]:
                 new_frames.append(
-                    cv2.resize(f, (self.size, self.size)))
+                    cv2.resize(f, (self.size, self.size),  interpolation=cv2.INTER_NEAREST))
             new_frames = np.array(new_frames)
             clips_list.append(new_frames)
         sample["clips"] = clips_list
