@@ -1,5 +1,6 @@
 import cv2
 import torch
+import copy
 
 import event_to_image
 import numpy as np
@@ -36,23 +37,30 @@ class RandomTimeWindow:
                 events["y"] = np.append(events["y"], events["y"][:idx + 1])
                 events["p"] = np.append(events["p"], events["p"][:idx + 1])
 
-        first_event_selected = random.randint(first_event_t, last_selectable_event)
-        time_start = first_event_selected
-        final_time = time_start + self.video_length_in_microseconds
+        if sample.get("idx_start") is not None and sample.get("idx_end"):
+            idx_start = sample.get("idx_start")
+            idx_end = sample.get("idx_end")
+        else:
+            first_event_selected = random.randint(first_event_t, last_selectable_event)
+            time_start = first_event_selected
+            final_time = time_start + self.video_length_in_microseconds
 
-        idx_start = np.argmax(events["t"] >= time_start)
-        # Find the index of the first occurrence when the value is greater or equal to the desired duration
-        idx = np.argmax(events["t"] >= final_time)
+            idx_start = np.argmax(events["t"] >= time_start)
+            # Find the index of the first occurrence when the value is greater or equal to the desired duration
+            idx = np.argmax(events["t"] >= final_time)
 
-        if idx == 0:
-            idx = events["t"].shape[0] - 1
-        # We sum 1 to the index to include in slicing operations
-        last_event_selected = idx + 1
+            if idx == 0:
+                idx = events["t"].shape[0] - 1
+            # We sum 1 to the index to include in slicing operations
+            last_event_selected = idx + 1
+            idx_end = last_event_selected
 
-        events["x"] = events["x"][idx_start:last_event_selected]
-        events["y"] = events["y"][idx_start:last_event_selected]
-        events["t"] = events["t"][idx_start:last_event_selected]
-        events["p"] = events["p"][idx_start:last_event_selected]
+        sample["idx_start"] = idx_start
+        sample["idx_end"] = idx_end
+        events["x"] = events["x"][idx_start:idx_end]
+        events["y"] = events["y"][idx_start:idx_end]
+        events["t"] = events["t"][idx_start:idx_end]
+        events["p"] = events["p"][idx_start:idx_end]
         sample["events"] = events
         return sample
 
@@ -439,4 +447,10 @@ class TwoCropTransform:
         self.transform = transform
 
     def __call__(self, x):
-        return [self.transform(x.copy()), self.transform(x)]
+        x_1 = copy.deepcopy(x)
+        x_2 = copy.deepcopy(x)
+        x_1 = self.transform(x_1.copy())
+        x_2.update({"idx_start": x_1.get("idx_start"),
+                    "idx_end": x_1.get("idx_end")
+                    })
+        return [x_1, self.transform(x_2)]
