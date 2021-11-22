@@ -14,8 +14,12 @@ def common_training(model, data_loader_train, data_loader_val, base_model_dir, m
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     torch.backends.cudnn.benchmark = True
     model.to(device)
-    optimizer = optim.Adam(model.parameters(), lr=float(training_params["learning_rate"]))
-    loss = SupConLoss()
+    optimizer = optim.SGD(model.parameters(),
+                          lr=float(training_params["learning_rate"]),
+                          momentum=0.9,
+                          weight_decay=1e-4)
+    loss = SupConLoss(temperature=0.1, base_temperature=0.1)
+
     model_checkpoint = ModelCheckpoint(model, "{}/weights_{}".format(base_model_dir, phase),
                                        model_name, monitor="val_loss")
     reduce_lr = ReduceLROnPlateau(optimizer, factor=0.2, patience=training_params["patience"])
