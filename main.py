@@ -1,6 +1,7 @@
 import yaml
 import train_model_in_phases
 import custom_dataset
+import train_contrastive_model_in_phases
 
 
 def train_model(dataset_dir, training_params, config_file):
@@ -48,7 +49,7 @@ def train_model(dataset_dir, training_params, config_file):
         base_model_dir = "trained_models/{}_{}_{}_{}".format(dataset_dir.split("/")[-1].split("_")[0], m,
                                                              n_frames, training_params["frames_size"])
 
-        train_model_in_phases.train(model, base_model_dir, m, training_params, dataset_dir)
+        train_contrastive_model_in_phases.train(model, base_model_dir, m, training_params, dataset_dir)
 
 
 def main():
