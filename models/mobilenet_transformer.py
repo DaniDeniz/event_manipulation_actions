@@ -74,7 +74,17 @@ class MobilenetTransformer(nn.Module):
     @staticmethod
     def generate_square_subsequent_mask(sz: int, device):
         """Generates an upper-triangular matrix of -inf, with zeros on diag."""
-        return torch.triu(torch.ones(sz, sz) * float('-inf'), diagonal=1).to(device)
+        x = torch.ones(sz, sz, device=device) * float('-inf')
+        l = x.shape[0]
+        diagonal = 1
+        arange = torch.arange(l, device=device)
+        mask = arange.expand(l, l)
+        arange_shape = [int(s) for s in arange.shape]
+        new_dim = len(arange_shape)
+        arange = arange.unsqueeze(new_dim)
+        arange = arange + diagonal
+        mask = mask >= arange
+        return x.masked_fill(mask == 0, 0)
 
     def _reset_parameters(self):
         r"""Initiate parameters in the transformer model."""
@@ -88,12 +98,13 @@ class MobilenetTransformer(nn.Module):
         # If nº of channels is equal to 1, reshape to have 3
         if x.size(1) == 1:
             x = torch.cat((x, x, x), dim=1)
-        x[:, 0] -= 0.485
-        x[:, 0] /= 0.229
-        x[:, 1] -= 0.456
-        x[:, 1] /= 0.224
-        x[:, 2] -= 0.406
-        x[:, 2] /= 0.225
+        with torch.no_grad():
+            x[:, 0] -= 0.485
+            x[:, 0] /= 0.229
+            x[:, 1] -= 0.456
+            x[:, 1] /= 0.224
+            x[:, 2] -= 0.406
+            x[:, 2] /= 0.225
         return x
 
     def replace_classifier(self, num_classes):
@@ -124,7 +135,7 @@ class MobilenetTransformer(nn.Module):
         x = x.permute(0, 2, 1, 3, 4)
         conv_input = torch.reshape(x, (batch_size * timesteps, channel_x, h_x, w_x))
         conv_output = self.latent_space(self.model(conv_input))
-        x = conv_output.view(batch_size, timesteps, -1)
+        x = conv_output.view(batch_size, timesteps, self.latent_dim)
         return x
 
     def forward(self, x):
@@ -133,14 +144,14 @@ class MobilenetTransformer(nn.Module):
 
         out = self.positional_encoding(x.permute(1, 0, 2))
         if self.use_mask:
-            mask = self.generate_square_subsequent_mask(out.size(0), x.get_device())
+            mask = self.generate_square_subsequent_mask(int(out.shape[0]), x.device)
             out = self.transformer_encoder(out, mask)
         else:
             out = self.transformer_encoder(out)
 
         out = out.permute(1, 0, 2)
 
-        out = F.avg_pool2d(out, (out.size(1), 1))
+        out = F.avg_pool2d(out, (int(out.shape[1]), 1))
 
         out = torch.reshape(out, (out.size(0), out.size(2)))
 
@@ -157,7 +168,7 @@ class MobilenetTransformer(nn.Module):
         else:
             self.feature_queue = torch.cat((self.feature_queue, x), dim=0)
             if self.feature_queue.shape[0] > self.max_features_queue_size:
-                self.feature_queue = self.feature_queue[-self.max_features_queue_size:]
+                self.feature_queue = self.feature_queue[1:]
 
         return self.feature_queue
 
@@ -174,14 +185,14 @@ class MobilenetTransformer(nn.Module):
         out = self.positional_encoding(x)
 
         if self.use_mask:
-            mask = self.generate_square_subsequent_mask(out.size(0), x.get_device())
+            mask = self.generate_square_subsequent_mask(out.size(0), x.device)
             out = self.transformer_encoder(out, mask)
         else:
             out = self.transformer_encoder(out)
 
         out = out.permute(1, 0, 2)
 
-        out = F.avg_pool2d(out, (out.size(1), 1))
+        out = F.avg_pool2d(out, (int(out.shape[1]), 1))
 
         out = torch.reshape(out, (out.size(0), out.size(2)))
 
@@ -194,7 +205,7 @@ if __name__ == '__main__':
     import torch.nn.functional as F
     B, C, T, H, W = 1, 1, 60, 112, 112
     input_tensor = torch.randn(B, C, T, H, W)
-    model = MobilenetTransformer(num_classes=6, d_model=256, num_heads=4, num_layers=1)
+    model = MobilenetTransformer(num_classes=6, d_model=256, num_heads=4, num_layers=1, use_mask=True)
 
     print(model)
     output = model(input_tensor)
