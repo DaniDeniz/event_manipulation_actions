@@ -3,6 +3,7 @@ import torch.nn as nn
 import torchvision.models
 import math
 import torch.nn.functional as F
+from .models_utils import forward_multihead
 
 
 class Identity(nn.Module):
@@ -203,9 +204,9 @@ class MobilenetTransformer(nn.Module):
 if __name__ == '__main__':
     from ptflops import get_model_complexity_info
     import torch.nn.functional as F
-    B, C, T, H, W = 1, 1, 60, 112, 112
+    B, C, T, H, W = 1, 3, 60, 144, 144
     input_tensor = torch.randn(B, C, T, H, W)
-    model = MobilenetTransformer(num_classes=6, d_model=256, num_heads=4, num_layers=1, use_mask=True)
+    model = MobilenetTransformer(num_classes=30, d_model=256, num_heads=4, num_layers=1, use_mask=True)
 
     print(model)
     output = model(input_tensor)

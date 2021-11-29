@@ -150,18 +150,18 @@ class MobileNetV2(nn.Module):
 
 
 if __name__ == "__main__":
-    model = MobileNetV2(num_classes=600, sample_size=112, width_mult=1.)
+    from ptflops import get_model_complexity_info
+    model = MobileNetV2(num_classes=600, sample_size=144, width_mult=1., in_channels=3)
     # model = model.cuda()
     # model = nn.DataParallel(model, device_ids=None)
     print(model)
-    B, C, T, H, W = 1, 1, 60, 112, 112
+    B, C, T, H, W = 1, 3, 60, 144, 144
 
     input_var = torch.randn(B, C, T, H, W)
     output = model(input_var)
     print(output.shape)
     pytorch_total_params = sum(p.numel() for p in model.parameters() if p.requires_grad)
 
-    from ptflops import get_model_complexity_info
 
     macs, params = get_model_complexity_info(model, (C, T, H, W), as_strings=True,
                                              print_per_layer_stat=True, verbose=True)

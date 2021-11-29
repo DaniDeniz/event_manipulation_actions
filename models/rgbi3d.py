@@ -202,12 +202,17 @@ class RGBI3D(nn.Module):
 
 
 if __name__ == '__main__':
-    B, C, T, H, W = 1, 1, 60, 112, 112
+    from ptflops import get_model_complexity_info
+    B, C, T, H, W = 1, 3, 60, 144, 144
     input_tensor = torch.randn(B, C, T, H, W)
-    model = RGBI3D(num_classes=30)
+    model = RGBI3D(num_classes=30, in_channels=3)
     print(model)
     output = model(input_tensor)
     print(output.size())
     pytorch_total_params = sum(p.numel() for p in model.parameters() if p.requires_grad)
     print("Total number of trainable parameters: ", pytorch_total_params)
-    print("Total number of FLOPs: ", flops)
+
+    macs, params = get_model_complexity_info(model, (C, T, H, W), as_strings=True,
+                                             print_per_layer_stat=True, verbose=True)
+    print('{:<30}  {:<8}'.format('Computational complexity: ', macs))
+    print('{:<30}  {:<8}'.format('Number of parameters: ', params))

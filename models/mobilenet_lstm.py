@@ -116,9 +116,9 @@ class MobilenetLSTM(nn.Module):
 if __name__ == '__main__':
     from ptflops import get_model_complexity_info
     import torch.nn.functional as F
-    B, C, T, H, W = 1, 1, 60, 112, 112
+    B, C, T, H, W = 1, 3, 60, 144, 144
     input_tensor = torch.randn(B, C, T, H, W)
-    model = MobilenetLSTM(num_classes=6, hidden_dims=256)
+    model = MobilenetLSTM(num_classes=3, hidden_dims=256)
 
     print(model)
     output = model(input_tensor)
@@ -132,6 +132,9 @@ if __name__ == '__main__':
             output = F.softmax(model.stateful_prediction(dark_image), dim=1)
 
     pytorch_total_params = sum(p.numel() for p in model.parameters() if p.requires_grad)
+
+    for p in model.parameters():
+        p.requires_grad = True
 
     macs, params = get_model_complexity_info(model, (C, T, H, W), as_strings=True,
                                              print_per_layer_stat=True, verbose=True)
