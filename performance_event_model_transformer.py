@@ -1,13 +1,19 @@
 import torch
+from matplotlib.pyplot import xlabel
+
 import load_data
 import pandas as pd
 import numpy as np
 import seaborn as sns
+import matplotlib
 import matplotlib.pyplot as plt
+matplotlib.use('Qt5Agg')
 from sklearn.manifold import TSNE
 import torch.nn as nn
 import torch.nn.functional as F
+from collections import defaultdict
 import yaml
+import math
 import random
 import cv2
 from torch.utils.data import DataLoader
@@ -151,7 +157,7 @@ def real_time_live_prediction(model, device):
             x_frames = x_frames.permute(0, 2, 1, 3, 4)
             x_frames = torch.reshape(x_frames, (1, batch_size*timesteps, channels, height, width))
             x_frames = x_frames.permute(0, 2, 1, 3, 4)
-
+            # model.reset_state()
             for i in range(x_frames.shape[2]):
                 input_data = x_frames[0, :, i]
                 input_data = torch.unsqueeze(input_data, dim=0)
@@ -180,15 +186,172 @@ def real_time_live_prediction(model, device):
                                            fontScale=0.8,
                                            color=(255, 255, 255))
 
-                cv2.imshow("frame", frame_opencv)
+                cv2.imshow("Mobilenet Transformer: Live streaming prediction", frame_opencv)
                 if cv2.waitKey(time_span) & 0xFF == ord('q'):
                     break
 
 
-if __name__ == '__main__':
+def attention_prediction(model, device):
+    with open('config.yaml', 'r') as f:
+        config_file = yaml.full_load(f)
 
-    model = torch.load("mobilenettransformer-decay-polarity-i-r_108_0.08.pt")
+    dataset_dir = config_file.get("dataset")[0]
+    test_dir = "{}/test".format(dataset_dir)
+
+    training_params = config_file.get("training_params")
+    fps = training_params["fps"]
+    time_span = int(1 / fps * 1000)
+    only_items = config_file.get("only_items")
+    n_frames = int(training_params["video_length_s"] * 1000 / time_span)
+
+    labels_names = load_data.get_labels_items() if only_items else load_data.get_labels()
+    labels = {v: k for k, v in labels_names.items()}
+
+    transform_function_test = transf.Compose([
+        FormatEventsForTesting(video_length_s=training_params["video_length_s"], window_slide_s=2),
+        EventToFramesTest(width=training_params["event_width"],
+                          height=training_params["event_height"],
+                          time_span_ms=time_span,
+                          use_polarity=training_params["use_polarity"],
+                          use_decaying=training_params["decaying_time_surface"]),
+        RemoveIsolatedPixelsTest(),
+        AddPaddingToSquareVideoTest(target_size=training_params["frames_size"]),
+        ResizeClipsTest(size=training_params["frames_size"]),
+        MaxFramesPerTimestepTest(max_timesteps=n_frames),
+        VideoToTensorTest(),
+        RescaleTensor(scale=1 / 255., offset=0),
+
+    ])
+
+    test_dataset = load_data.DAVISHandsDataset(dataset_directory=test_dir, transform=transform_function_test,
+                                               only_items_labels=only_items)
+
+    indexes = list(np.arange(0, len(test_dataset)-1))
+    random.shuffle(indexes)
+
+    model.to(device)
+    model.eval()
+
+    with torch.no_grad():
+        for idx in indexes:
+            sample, y = test_dataset[idx]
+            x_frames = sample["frames"]
+            x_frames = x_frames.permute(1, 0, 2, 3, 4)
+            batch_size, channels, timesteps, height, width = x_frames.shape
+            x_frames = torch.reshape(x_frames, (-1, channels, timesteps, height, width))
+
+            output_avg_ = F.softmax(model(x_frames.to(device))).cpu().numpy()
+            attention_maps = model.get_attention_weights(x_frames.to(device))
+            output_avg = np.mean(output_avg_, axis=0)
+            detected_action_idx_avg = np.argmax(output_avg, axis=-1)
+            detected_action_avg = labels[detected_action_idx_avg]
+            confidence_avg = output_avg[detected_action_idx_avg]
+
+            x_frames = x_frames.permute(0, 2, 1, 3, 4)
+            x_frames = torch.reshape(x_frames, (1, batch_size*timesteps, channels, height, width))
+            x_frames = x_frames.permute(0, 2, 1, 3, 4)
+            model.reset_state()
+            frames_list = []
+            y = int(y.detach().cpu().numpy())
+
+            labels_true_object = [l for l in labels_names if labels[y].split("_")[0] in l]
+            indexes_true_object = [labels_names[l] for l in labels_true_object]
+            true_label_confidence = defaultdict(list)
+            x_time_values = []
+            for j in range(x_frames.shape[2]):
+                plt.close("all")
+                input_data = x_frames[0, :, j]
+                input_data = torch.unsqueeze(input_data, dim=0)
+                output = F.softmax(model.stateful_prediction(input_data.to(device))).cpu().numpy()
+                attention_maps = model.get_attention_weights()
+                input_data_ = torch.clone(input_data).cpu().numpy()
+                input_data_ = np.transpose(np.squeeze(input_data_, axis=0), (1, 2, 0))
+                input_data_ *= 255
+                input_data_ = input_data_.astype(np.uint8)
+                frames_list.append(input_data_)
+                detection = np.argmax(output[0], axis=-1)
+                for k in range(len(indexes_true_object)):
+                    true_label_confidence[labels_true_object[k]].append(output[0][indexes_true_object[k]])
+                x_time_values.append(time_span * j)
+
+                if len(frames_list) == 60:
+                    plot_attention_maps(attention_maps, idx=0, time_surfaces=np.array(frames_list),
+                                        detection="{} {:.2f}%".format(labels[detection],
+                                                                      output[0][detection] * 100))
+                    frames_list = []
+                    fig, ax = plt.subplots()
+                    for class_ in true_label_confidence.keys():
+                        ax.plot(x_time_values, true_label_confidence[class_], linewidth=2.0, label=class_)
+
+                    ax.set(ylim=(0, 1), xlabel="Time (ms)", ylabel="Confidence")
+                    fig.suptitle("True label: {}".format(labels[y]))
+                    plt.legend()
+                    plt.show()
+
+
+def plot_attention_maps(attn_maps, idx=1, time_surfaces=None, detection=""):
+
+    input_data = np.arange(attn_maps[0][idx].shape[-1])
+    attn_maps = [m[idx].detach().cpu().numpy() for m in attn_maps]
+
+    num_heads = attn_maps[0].shape[0]
+    num_layers = len(attn_maps)
+    seq_len = input_data.shape[0]
+    fig_size = 4 if num_heads == 1 else 9
+    fig, ax = plt.subplots(num_layers, num_heads, figsize=(num_heads*fig_size, num_layers*fig_size))
+    if num_layers == 1:
+        ax = [ax]
+    if num_heads == 1:
+        ax = [[a] for a in ax]
+    for row in range(num_layers):
+        for column in range(num_heads):
+            ax[row][column].imshow(attn_maps[row][column], origin='upper', vmin=0)
+            ax[row][column].set_xticks(list(range(seq_len)))
+            ax[row][column].set_xticklabels(input_data.tolist())
+            ax[row][column].set_yticks(list(range(seq_len)))
+            ax[row][column].set_yticklabels(input_data.tolist())
+            ax[row][column].set_title(f"Layer {row+1}, Head {column+1}")
+    fig.subplots_adjust(hspace=0.5)
+    fig.suptitle(detection)
+    plt.show()
+
+    if time_surfaces is not None:
+        fig_size = 3
+        ncolumns = 10
+        nrows = math.ceil(seq_len / ncolumns)
+        nrows = nrows if nrows > 1 else 1
+        fig, ax = plt.subplots(nrows, ncolumns, figsize=(nrows * fig_size, ncolumns * fig_size))
+        i = 0
+        for row in range(nrows):
+            for column in range(ncolumns):
+                if nrows == 1:
+                    ax[i].imshow(time_surfaces[i])
+                    ax[i].set_title(f"T. Surface {i}")
+                else:
+                    ax[row][column].imshow(time_surfaces[i])
+                    ax[row][column].set_title(f"T. Surface {i}")
+                i += 1
+                if i == seq_len:
+                    break
+            if i == seq_len:
+                break
+
+        fig.subplots_adjust(hspace=0.5)
+        fig.suptitle(detection)
+        plt.axis('off')
+        plt.show()
+
+
+if __name__ == '__main__':
+    from models.mobilenet_transformer import MobilenetTransformer
+    # model = torch.load("mobilenetlstm-decay-polarity-i-r_091_0.13.pt")
+    model_aux = torch.load("mobilenettransformer-decay-polarity-i-r_108_0.08.pt")
+    torch.save(model_aux.state_dict(), "state_dict")
+
+    model = MobilenetTransformer(num_classes=30, d_model=256, num_heads=4, num_layers=1, use_mask=True)
+    model.load_state_dict(torch.load("state_dict"))
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
     # generate_tsne_visualization(model, device)
-    real_time_live_prediction(model, device)
+    # real_time_live_prediction(model, device)
+    attention_prediction(model, device)
