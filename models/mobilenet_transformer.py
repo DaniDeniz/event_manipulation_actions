@@ -139,6 +139,23 @@ class MobilenetTransformer(nn.Module):
         x = conv_output.view(batch_size, timesteps, self.latent_dim)
         return x
 
+    def get_attention_weights(self, x=None):
+        if x is None:
+            x = self.feature_queue
+        else:
+            x = self.normalize_images(x)
+            x = self.process_with_cnn(x)
+            x = x.permute(1, 0, 2)
+
+        src = self.positional_encoding(x)
+        attention_weights = []
+        if self.use_mask:
+            mask = self.generate_square_subsequent_mask(int(src.shape[0]), x.device)
+            for mod in self.transformer_encoder.layers:
+                _, att_weights = forward_multihead(mod.self_attn, src, src, src, attn_mask=mask)
+                attention_weights.append(att_weights)
+        return attention_weights
+
     def forward(self, x):
         x = self.normalize_images(x)
         x = self.process_with_cnn(x)
@@ -212,6 +229,8 @@ if __name__ == '__main__':
     output = model(input_tensor)
     print(output.size())
 
+    y = model.get_attention_weights(input_tensor)
+
     dark_image = torch.zeros(B, C, H, W, dtype=torch.float)
 
     model.eval()
@@ -222,6 +241,9 @@ if __name__ == '__main__':
     pytorch_total_params = sum(p.numel() for p in model.parameters() if p.requires_grad)
 
     # flops, prms = profile(model, input_size=(B, C, T, H, W))
+
+    # for p in model.parameters():
+    #     p.requires_grad = True
 
     macs, params = get_model_complexity_info(model, (C, T, H, W), as_strings=True,
                                              print_per_layer_stat=True, verbose=True)
