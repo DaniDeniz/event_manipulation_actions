@@ -350,7 +350,8 @@ def plot_attention_maps(attn_maps, idx=1, time_surfaces=None, detection=""):
 if __name__ == '__main__':
     from models.mobilenet_transformer import MobilenetTransformer
     # model = torch.load("mobilenetlstm-decay-polarity-i-r_091_0.13.pt")
-    model_aux = torch.load("mobilenettransformer-decay-polarity-i-r_108_0.08.pt")
+    # model_aux = torch.load("mobilenettransformer-decay-polarity-i-r_108_0.08.pt")
+    model_aux = torch.load("mobilenettransformer-decay-polarity-i-r_105_0.07.pt")
     torch.save(model_aux.state_dict(), "state_dict")
 
     model = MobilenetTransformer(num_classes=30, d_model=256, num_heads=4, num_layers=1, use_mask=True)
