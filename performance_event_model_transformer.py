@@ -208,7 +208,8 @@ def attention_prediction(model, device):
     labels = {v: k for k, v in labels_names.items()}
 
     transform_function_test = transf.Compose([
-        FormatEventsForTesting(video_length_s=training_params["video_length_s"], window_slide_s=2),
+        # FormatEventsForTesting(video_length_s=training_params["video_length_s"], window_slide_s=2),
+        FormatEventsForLiveStreaming(),
         EventToFramesTest(width=training_params["event_width"],
                           height=training_params["event_height"],
                           time_span_ms=time_span,
@@ -217,7 +218,7 @@ def attention_prediction(model, device):
         RemoveIsolatedPixelsTest(),
         AddPaddingToSquareVideoTest(target_size=training_params["frames_size"]),
         ResizeClipsTest(size=training_params["frames_size"]),
-        MaxFramesPerTimestepTest(max_timesteps=n_frames),
+        # MaxFramesPerTimestepTest(max_timesteps=n_frames),
         VideoToTensorTest(),
         RescaleTensor(scale=1 / 255., offset=0),
 
@@ -240,12 +241,12 @@ def attention_prediction(model, device):
             batch_size, channels, timesteps, height, width = x_frames.shape
             x_frames = torch.reshape(x_frames, (-1, channels, timesteps, height, width))
 
-            output_avg_ = F.softmax(model(x_frames.to(device))).cpu().numpy()
-            attention_maps = model.get_attention_weights(x_frames.to(device))
-            output_avg = np.mean(output_avg_, axis=0)
-            detected_action_idx_avg = np.argmax(output_avg, axis=-1)
-            detected_action_avg = labels[detected_action_idx_avg]
-            confidence_avg = output_avg[detected_action_idx_avg]
+            # output_avg_ = F.softmax(model(x_frames.to(device))).cpu().numpy()
+            # attention_maps = model.get_attention_weights(x_frames.to(device))
+            # output_avg = np.mean(output_avg_, axis=0)
+            # detected_action_idx_avg = np.argmax(output_avg, axis=-1)
+            # detected_action_avg = labels[detected_action_idx_avg]
+            # confidence_avg = output_avg[detected_action_idx_avg]
 
             x_frames = x_frames.permute(0, 2, 1, 3, 4)
             x_frames = torch.reshape(x_frames, (1, batch_size*timesteps, channels, height, width))
@@ -338,7 +339,6 @@ def plot_attention_maps(attn_maps, idx=1, time_surfaces=None, detection=""):
 
         fig.subplots_adjust(hspace=0.5)
         fig.suptitle(detection)
-        plt.axis('off')
         plt.show()
 
 
