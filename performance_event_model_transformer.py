@@ -298,7 +298,7 @@ def plot_attention_maps(attn_maps, idx=1, time_surfaces=None, detection=""):
     num_heads = attn_maps[0].shape[0]
     num_layers = len(attn_maps)
     seq_len = input_data.shape[0]
-    fig_size = 4 if num_heads == 1 else 9
+    fig_size = 4 if num_heads == 1 else 10
     fig, ax = plt.subplots(num_layers, num_heads, figsize=(num_heads*fig_size, num_layers*fig_size))
     if num_layers == 1:
         ax = [ax]
@@ -312,7 +312,10 @@ def plot_attention_maps(attn_maps, idx=1, time_surfaces=None, detection=""):
             ax[row][column].set_yticks(list(range(seq_len)))
             ax[row][column].set_yticklabels(input_data.tolist())
             ax[row][column].set_title(f"Layer {row+1}, Head {column+1}")
-    fig.subplots_adjust(hspace=0.5)
+            ax[row][column].tick_params(axis='x', labelrotation=90)
+            ax[row][column].set(xlabel="Attends to", ylabel="Time Surface ID")
+    fig.subplots_adjust(hspace=0.01)
+
     fig.suptitle(detection)
     plt.show()
 
@@ -328,9 +331,11 @@ def plot_attention_maps(attn_maps, idx=1, time_surfaces=None, detection=""):
                 if nrows == 1:
                     ax[i].imshow(time_surfaces[i])
                     ax[i].set_title(f"T. Surface {i}")
+                    ax[i].axis("off")
                 else:
                     ax[row][column].imshow(time_surfaces[i])
                     ax[row][column].set_title(f"T. Surface {i}")
+                    ax[row][column].axis("off")
                 i += 1
                 if i == seq_len:
                     break
