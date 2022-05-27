@@ -99,14 +99,14 @@ class InceptionBlock3D(nn.Module):
         self.name = block
         self.in_channels = in_channels
         self.out_channels = out_0_0a + out_1_0b + out_2_0b + out_3_0b
-        self.branch_0 = Conv3DSpatioTemporal(in_channels, out_0_0a, kernel_size=(1, 1, 1),
+        self.branch_0 = Conv3DBN(in_channels, out_0_0a, kernel_size=(1, 1, 1),
                                              scope='Conv3d_{}_0a_1x1'.format(block))
         if use_gating:
             self.branch_0 = nn.Sequential(
                 self.branch_0,
                 Gating3D(in_channels=out_0_0a))
         self.branch_1 = nn.Sequential(
-            Conv3DSpatioTemporal(in_channels, out_1_0a, kernel_size=(1, 1, 1),
+            Conv3DBN(in_channels, out_1_0a, kernel_size=(1, 1, 1),
                                  scope='Conv3d_{}_1a_1x1'.format(block)),
             Conv3DSpatioTemporal(out_1_0a, out_1_0b, kernel_size=(temporal_kernel_size, 3, 3),
                                  padding=(temporal_kernel_size // 2, 1, 1),
@@ -116,7 +116,7 @@ class InceptionBlock3D(nn.Module):
             self.branch_1 = nn.Sequential(self.branch_1,
                                           Gating3D(in_channels=out_1_0b))
         self.branch_2 = nn.Sequential(
-            Conv3DSpatioTemporal(in_channels, out_2_0a, kernel_size=(1, 1, 1),
+            Conv3DBN(in_channels, out_2_0a, kernel_size=(1, 1, 1),
                                  scope='Conv3d_{}_2a_1x1'.format(block)),
             Conv3DSpatioTemporal(out_2_0a, out_2_0b, kernel_size=(temporal_kernel_size, 3, 3),
                                  padding=(temporal_kernel_size // 2, 1, 1),
@@ -127,8 +127,8 @@ class InceptionBlock3D(nn.Module):
                                           Gating3D(in_channels=out_2_0b))
         self.branch_3 = nn.Sequential(
             nn.MaxPool3d((3, 3, 3), stride=(1, 1, 1), padding=(1, 1, 1)),
-            Conv3DSpatioTemporal(in_channels, out_3_0b, kernel_size=(1, 1, 1),
-                                 scope='Conv3d_{}_3b_1x1'.format(block))
+            Conv3DBN(in_channels, out_3_0b, kernel_size=(1, 1, 1),
+                                  scope='Conv3d_{}_3b_1x1'.format(block))
         )
         if use_gating:
             self.branch_3 = nn.Sequential(self.branch_3,
