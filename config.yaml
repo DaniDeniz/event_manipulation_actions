@@ -1,5 +1,18 @@
 dataset:
-  - E:/Datasets/DavisHandSegments/data/organized_splitted_2
+#  - F:/Datasets/DavisHandSegments/data/organized_splitted_2
+#  - E:/Datasets/DavisHandSegments/data/davis_hand_dataset_tracker_npy
+#  - E:/Datasets/DavisHandSegments/data/and_davis_hand_dataset_val_3_tracker_npy
+#  - E:/Datasets/DavisHandSegments/data/cor_davis_hand_dataset_val_3_tracker_npy
+#  - E:/Datasets/DavisHandSegments/data/gui_davis_hand_dataset_val_3_tracker_npy
+#  - E:/Datasets/DavisHandSegments/data/kos_davis_hand_dataset_val_3_tracker_npy
+#  - E:/Datasets/DavisHandSegments/data/mic_davis_hand_dataset_val_3_tracker_npy
+#  - F:/Datasets/Telluride2015/DavisHandSegments/raw_data_processed
+  - E:/Datasets/Telluride2015/DavisHandSegments/davis_hand_dataset_npy
+  - E:/Datasets/Telluride2015/DavisHandSegments/and_davis_hand_dataset_val_3_npy
+  - E:/Datasets/Telluride2015/DavisHandSegments/cor_davis_hand_dataset_val_3_npy
+  - E:/Datasets/Telluride2015/DavisHandSegments/gui_davis_hand_dataset_val_3_npy
+  - E:/Datasets/Telluride2015/DavisHandSegments/kos_davis_hand_dataset_val_3_npy
+  - E:/Datasets/Telluride2015/DavisHandSegments/mic_davis_hand_dataset_val_3_npy
 models:
 #  - s3dg
 #  - rgbi3d
@@ -11,11 +24,11 @@ training_params:
   epochs: [60, 10, 100]
   learning_rate: 3e-4
   fps: 30
-  use_polarity: false
+  use_polarity: true
   decaying_time_surface: true
-  frames_size: 112
-  event_width: 70
-  event_height: 110
+  frames_size: 144
+  event_width: 160
+  event_height: 180
   video_length_s: 2
   patience: 5
   data_loader:
@@ -58,8 +71,8 @@ classes:
     4: spread
   spatula:
     0: flip
-    1: actionA
-    2: actionB
-    3: actionC
-    4: actionD
+    1: lift
+    2: cut
+    3: squeeze
+    4: scrape
 

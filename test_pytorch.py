@@ -1,5 +1,6 @@
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
 import torch
 from torch import nn
 import torch.nn.functional as F
@@ -15,14 +16,21 @@ import train_utils
 # import pytorchvideo.models.x3d
 import torchvision
 import pytorchvideo.transforms
+import torch.onnx
+import reformat_and_watch
 from models.mobilenet_lstm import MobilenetLSTM
+from models.mobilenet_transformer import MobilenetTransformer
+
+from sklearn.manifold import TSNE
+import seaborn as sns
 
 
 from transforms import RandomTimeWindow, EventToFrames, AddPaddingToSquareVideo, \
     VideoToTensor, TensorToVideo, RescaleTensor, MaxFramesPerTimestep, ReduceNoise, \
     FormatEventsForTesting, EventToFramesTest, AddPaddingToSquareVideoTest, ReduceNoiseTest, \
-    MaxFramesPerTimestepTest, VideoToTensorTest, ResizeClipsTest
-
+    MaxFramesPerTimestepTest, VideoToTensorTest, ResizeClipsTest, EventToFramesPolarity, \
+    EventToDecayingTimeSurface, RandomShortSideScale, EventToTimeSurface, \
+    RemoveIsolatedPixels, RemoveIsolatedPixelsTest
 
 def train():
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -30,7 +38,7 @@ def train():
     with open('config.yaml', 'r') as f:
         config_file = yaml.full_load(f)
 
-    dataset_dir = config_file.get("dataset")
+    dataset_dir = config_file.get("dataset")[0]
     train_dir = "{}/train".format(dataset_dir)
     val_dir = "{}/validation".format(dataset_dir)
     test_dir = "{}/test".format(dataset_dir)
@@ -48,19 +56,23 @@ def train():
     base_model_dir = "{}_{}_{}/".format(model_name, n_frames, training_params["frames_size"])
 
     transform_function = transf.Compose([RandomTimeWindow(video_length_s=training_params["video_length_s"]),
-                                         EventToFrames(width=70, height=110, time_span_ms=time_span),
-                                         AddPaddingToSquareVideo(),
-                                         # ReduceNoise(),
+                                         EventToDecayingTimeSurface(width=training_params["event_width"],
+                                                                    height=training_params["event_height"],
+                                                                    time_span_ms=time_span,
+                                                                    polarity=training_params["use_polarity"]),
+
+                                         RemoveIsolatedPixels(),
+                                         AddPaddingToSquareVideo(target_size=training_params["frames_size"]),
+
+                                         # RandomShortSideScale(min_size=training_params["frames_size"],
+                                         #                      max_size=int(training_params["frames_size"] * 1.1)),
                                          MaxFramesPerTimestep(max_timesteps=n_frames),
                                          VideoToTensor(),
                                          RescaleTensor(scale=1/255., offset=0),
                                          pytorchvideo.transforms.ApplyTransformToKey(
                                              key="frames",
                                              transform=transf.Compose([
-                                                 pytorchvideo.transforms.RandomShortSideScale(
-                                                     min_size=training_params["frames_size"],
-                                                     max_size=training_params["frames_size"]+20),
-
+                                                 # torchvision.transforms.RandomRotation(degrees=10),
                                                  torchvision.transforms.RandomCrop(training_params["frames_size"]),
                                                  torchvision.transforms.RandomHorizontalFlip(p=0.5)
                                              ])),
@@ -71,13 +83,20 @@ def train():
 
     transform_function_test = transf.Compose([
         FormatEventsForTesting(video_length_s=2, window_slide_s=0.5),
-        EventToFramesTest(width=70, height=110, time_span_ms=time_span),
-        AddPaddingToSquareVideoTest(),
+        EventToFramesTest(width=training_params["event_width"],
+                          height=training_params["event_height"],
+                          time_span_ms=time_span,
+                          use_polarity=training_params["use_polarity"],
+                          use_decaying=training_params["decaying_time_surface"]),
+        AddPaddingToSquareVideoTest(target_size=training_params["frames_size"]),
         # ReduceNoiseTest(),
+        RemoveIsolatedPixelsTest(),
         MaxFramesPerTimestepTest(max_timesteps=n_frames),
         ResizeClipsTest(size=training_params["frames_size"]),
         VideoToTensorTest(),
         RescaleTensor(scale=1 / 255., offset=0),
+        # RescaleTensor(scale=255, offset=0),
+        # TensorToVideo(),
 
     ])
 
@@ -89,38 +108,83 @@ def train():
     test = load_data.DAVISHandsDataset(dataset_directory=test_dir, transform=transform_function_test,
                                        only_items_labels=only_items)
     data_loader_train = DataLoader(train, batch_size=8, shuffle=True, num_workers=16, pin_memory=True)
-    data_loader_val = DataLoader(val, batch_size=1, shuffle=True, num_workers=8, pin_memory=True)
-    data_loader_test = DataLoader(test, batch_size=1, num_workers=8, pin_memory=True)
+    data_loader_val = DataLoader(val, batch_size=1, shuffle=True, num_workers=8, pin_memory=False)
+    data_loader_test = DataLoader(test, batch_size=1, num_workers=8, pin_memory=True, shuffle=True)
+    sample, y = val[50]
 
-    # for i in range(len(val)):
-    #     sample, y = val[i]
-    #     visualize_frames(sample["frames"], time_span=time_span)
+    # frames = sample["frames"]
+    # for f in frames:
+    #     plt.imshow(f)
+    #     plt.show()
+    #
+    for i in range(len(train)):
+        if i < 428:
+            continue
+        sample, y = train[i]
+        frames = sample["frames"]
+        # plt.imshow(frames[30], cmap="gray")
+        # plt.show()
+        # frames = sample["clips"][0]
+        # idx_zeros = np.logical_and(frames[:, :, :, 0] == 0, frames[:, :, :, 2] == 0)
+        # frames[idx_zeros, 0] = 255
+        # frames[idx_zeros, 1] = 255
+        # frames[idx_zeros, 2] = 255
+        reformat_and_watch.visualize_frames(frames, time_span=time_span)
 
-    torch.backends.cudnn.benchmark = True
+
+
+    # torch.backends.cudnn.benchmark = True
 
     # model = RGBI3D(n_classes=n_classes)
     # model = torch.load("weights/no_denoise_6_classes/rgbi3d_037_0.33.pt")
-    aux = torch.load("mobilenetlstm_056_0.35.pt")
-    model_2 = torch.load("mobilenetv2_055_0.25.pt")
-    torch.save(aux.state_dict(), "state_dict")
-    model = MobilenetLSTM(num_classes=6, hidden_dims=128)
+    # aux = torch.load("mobilenettransformer_019_0.56.pt")
+    # model = torch.load("mobilenetlstm-d_084_0.24.pt")
+    # model = torch.load("mobilenettransformer-i-r-contrastive_041_3.28.pt")
+    # model = torch.load("mobilenettransformer-decay-polarity_049_0.14.pt")
+    model = torch.load("mobilenettransformer-decay-polarity-i-r_108_0.08.pt")
+    # model.classifier = nn.Identity()
+
+    torch.save(model.state_dict(), "state_dict")
+    # model = MobilenetLSTM(num_classes=30, hidden_dims=256)
+    model = MobilenetTransformer(num_classes=30, d_model=256, num_heads=4, num_layers=1, max_features_queue_size=60,
+                                 use_mask=True)
     model.load_state_dict(torch.load("state_dict"))
 
     model.to(device)
 
-    model.eval()
-    with torch.no_grad():
-        for batch in data_loader_val:
-            sample, y = batch
-            output_avg = F.softmax(model(sample["frames"].to(device)))
-            model.reset_state()
-            for i in range(sample["frames"].shape[2]):
-                input_data = sample["frames"][:,:,i]
-                input_image = input_data.numpy()
-                input_image = np.transpose(np.squeeze(input_image, axis=0), (1, 2, 0))
-                plt.imshow(input_image)
-                plt.show()
-                output = F.softmax(model.stateful_prediction(input_data.to(device)))
+    from pytorch_grad_cam import GradCAM, ScoreCAM, GradCAMPlusPlus, AblationCAM, XGradCAM, EigenCAM
+    from pytorch_grad_cam.utils.image import show_cam_on_image
+
+    # print(model)
+    # print(model.model.f)
+    target_layers = [model.model.features[-1][0]]
+    # target_layers = [model.latent_space[0]]
+    print(model.model.features[-1][-1])
+    cam = GradCAM(model=model, target_layers=target_layers, use_cuda=True)
+
+
+    # model.eval()
+    for batch in data_loader_test:
+        sample, y = batch
+        x_frames = sample["frames"]
+        x_frames = x_frames.permute(0, 2, 1, 3, 4, 5)
+        _, batch_size, channels, timesteps, height, width = x_frames.shape
+        x_frames = torch.reshape(x_frames, (-1, channels, timesteps, height, width))
+        target = int(y.detach().cpu().numpy()[0])
+
+        grayscale_cam = cam(input_tensor=x_frames.to(device), target_category=target)
+
+
+        output_avg = F.softmax(model(x_frames.to(device))).cpu().numpy()
+        # model.reset_state()
+        for i in range(x_frames.shape[2]):
+            input_data = x_frames[0, :, i]
+            input_data = torch.unsqueeze(input_data, dim=0)
+            # input_image = input_data.numpy()
+            # input_image = np.transpose(np.squeeze(input_image, axis=0), (1, 2, 0))
+            # plt.imshow(input_image)
+            # plt.show()
+            output = F.softmax(model.stateful_prediction(input_data.to(device))).cpu().numpy()
 
         # for f in sample["frames"]:
         #     x = f

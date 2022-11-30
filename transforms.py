@@ -129,6 +129,72 @@ class EventToDecayingTimeSurface:
         y_values = events["y"]
         ts_values = events["t"]
 
+        # if sample["events_id"] == "stone\\play\\mic_segment_013.npy":
+        #
+        #     import plotly.express as px
+        #     import plotly.graph_objects as go
+        #     color_polarity = polarity.copy()
+        #     color_polarity[color_polarity < 0] = 0
+        #
+        #     num_events = len(y_values)-1
+        #
+        #     ts_values_copy = ts_values.copy().astype(np.float64)
+        #     ts_values_copy /= 1e3
+        #
+        #     find_time_2_seconds = np.argmax(ts_values_copy > 2000)
+        #
+        #     num_events = find_time_2_seconds
+        #
+        #     y_values_copy = y_values.copy()
+        #
+        #     ts_values_copy = ts_values_copy - np.min(ts_values_copy[:num_events])
+        #     max_value = np.max(y_values_copy)
+        #     y_values_copy = max_value - y_values_copy
+        #
+        #     aux = (ts_values_copy[:num_events] - ts_values_copy[:num_events][-1])/33000.0
+        #
+        #     tick_font_size = 16
+        #
+        #     fig = px.scatter_3d(x=x_values[:num_events], y=ts_values_copy[:num_events], z=y_values_copy[:num_events],
+        #                         # color=color_polarity[:num_events].astype(str),
+        #                         # color=np.exp(aux),
+        #                         color=ts_values_copy[:num_events],
+        #                         labels=dict(x="Position (X)", z="Position (Y)", y="Time (ms)", size=tick_font_size))
+        #
+        #     fig.update_traces(marker=dict(size=2,
+        #                                   line=dict(width=0.1,
+        #                                             color='DarkSlateGrey')),
+        #                       selector=dict(mode='markers'))
+        #
+        #     fig.update_layout(scene_aspectmode='manual',
+        #           scene_aspectratio=dict(x=1, y=2.5, z=1), scene=dict(
+        #         xaxis=dict(
+        #             tickfont=dict(
+        #                 size=tick_font_size),
+        #             backgroundcolor="white",
+        #             gridcolor="#d9d9d9",
+        #             showbackground=True,
+        #             zerolinecolor="black", ),
+        #         yaxis=dict(
+        #             tickfont=dict(
+        #                 size=tick_font_size),
+        #             nticks=11,
+        #             range=[0, 2000],
+        #             backgroundcolor="white",
+        #             gridcolor="#d9d9d9",
+        #             showbackground=True,
+        #             zerolinecolor="black"),
+        #         zaxis=dict(
+        #             tickfont=dict(
+        #                 size=tick_font_size),
+        #             backgroundcolor="white",
+        #             gridcolor="#d9d9d9",
+        #             showbackground=True,
+        #             zerolinecolor="black", ), ),
+        #     )
+        #
+        #     fig.show()
+
         list_of_frames = transforms_utils.compose_decaying_time_surface_in_ms_polarity(polarity, x_values, y_values,
                                                                                        ts_values,
                                                                                        time_span=self.time_span_ms,
@@ -319,7 +385,8 @@ class EventToFramesTest:
                         "x": events["x"][i],
                         "y": events["y"][i],
                         "p": events["p"][i],
-                        }
+                        },
+                        "events_id": sample["events_id"]
                     }
                 )["frames"])
         del sample["events"]

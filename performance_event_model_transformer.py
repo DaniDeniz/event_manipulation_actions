@@ -1,6 +1,7 @@
 import torch
 from matplotlib.pyplot import xlabel
 
+import os
 import load_data
 import pandas as pd
 import numpy as np
@@ -226,6 +227,8 @@ def attention_prediction(model, device):
 
     test_dataset = load_data.DAVISHandsDataset(dataset_directory=test_dir, transform=transform_function_test,
                                                only_items_labels=only_items)
+    np.random.seed(1235)
+    torch.manual_seed(1235)
 
     indexes = list(np.arange(0, len(test_dataset)-1))
     random.shuffle(indexes)
@@ -236,6 +239,8 @@ def attention_prediction(model, device):
     with torch.no_grad():
         for idx in indexes:
             sample, y = test_dataset[idx]
+            if sample["events_id"] != "stone\\play\\mic_segment_013.npy":
+                continue
             x_frames = sample["frames"]
             x_frames = x_frames.permute(1, 0, 2, 3, 4)
             batch_size, channels, timesteps, height, width = x_frames.shape
@@ -269,6 +274,7 @@ def attention_prediction(model, device):
                 input_data_ = np.transpose(np.squeeze(input_data_, axis=0), (1, 2, 0))
                 input_data_ *= 255
                 input_data_ = input_data_.astype(np.uint8)
+                # time_surface_to_events(input_data_, id=j)
                 frames_list.append(input_data_)
                 detection = np.argmax(output[0], axis=-1)
                 for k in range(len(indexes_true_object)):
@@ -288,6 +294,88 @@ def attention_prediction(model, device):
                     fig.suptitle("True label: {}".format(labels[y]))
                     plt.legend()
                     plt.show()
+
+
+def time_surface_to_events(time_s, tau=33, id=0):
+    if id not in [40,35,36,37]:
+        return
+    polarity = [0]
+    positions_x = [143]
+    positions_y = [143]
+    timestamps = [0]
+    polarity_values = [0, 2]
+
+    for i in range(time_s.shape[0]):
+        for j in range(time_s.shape[1]):
+            for p in polarity_values:
+                if time_s[i, j, p] > 25:
+                    if p == 0:
+                        polarity.append(1)
+                    else:
+                        polarity.append(0)
+                    positions_x.append(j)
+                    positions_y.append(i)
+                    timestamps.append((time_s[i, j, p] / 255.) * tau + (tau * id))
+    positions_x = np.max(positions_x) - positions_x
+    positions_y = np.max(positions_y) - positions_y
+
+    timestamps = np.array(timestamps)
+    positions_y = np.array(positions_y)
+    positions_x = np.array(positions_x)
+
+    index_sorted = np.argsort(timestamps)
+    timestamps = timestamps[index_sorted]
+    positions_x = positions_x[index_sorted]
+    positions_y = positions_y[index_sorted]
+
+    import plotly.express as px
+    import plotly.io as pio
+    from plotly.offline import download_plotlyjs, init_notebook_mode, plot, iplot
+    color_polarity = polarity.copy()
+
+    aux = timestamps
+    aux[0] = aux[1]
+
+    text_size=15
+
+    fig = px.scatter_3d(x=positions_x, y=timestamps, z=positions_y,
+                        # color=color_polarity[:num_events].astype(str),
+                        color=aux,
+                        labels=dict(x="Position (X)", z="Position (Y)", y="Time (ms)"))
+    fig.update_traces(marker=dict(size=2,
+                                  line=dict(width=0.1,
+                                            color='DarkSlateGrey')),
+                      selector=dict(mode='markers'))
+    fig.update_layout(scene=dict(
+        xaxis=dict(
+            backgroundcolor="white",
+            gridcolor="#d9d9d9",
+            showbackground=True,
+            zerolinecolor="black",
+            tickfont = dict(size=text_size)),
+        yaxis=dict(
+            backgroundcolor="white",
+            gridcolor="#d9d9d9",
+            showbackground=True,
+            zerolinecolor="black",
+            tickfont=dict(size=text_size),
+            range=[tau*id, tau*(id+1)]),
+        zaxis=dict(
+            backgroundcolor="white",
+            gridcolor="#d9d9d9",
+            showbackground=True,
+            zerolinecolor="black",
+            tickfont = dict(size=text_size)), ),
+        scene_camera=dict(
+            up=dict(x=0, y=0, z=1),
+            eye=dict(x=0, y=2.5, z=0.4)
+        ),
+        showlegend=False
+    )
+
+    fig.show()
+    # iplot(fig, image='svg', filename='scatterplot.svg')
+
 
 
 def plot_attention_maps(attn_maps, idx=1, time_surfaces=None, detection=""):
@@ -347,11 +435,195 @@ def plot_attention_maps(attn_maps, idx=1, time_surfaces=None, detection=""):
         plt.show()
 
 
+def test_live_prediction_at_t(base_dir, model_name, device, t_list: list):
+    with open('config.yaml', 'r') as f:
+        config_file = yaml.full_load(f)
+
+    results = defaultdict(list)
+
+    dataset_dir = config_file.get("dataset")
+    for dataset in dataset_dir:
+        test_dir = "{}/test".format(dataset)
+        subject = os.path.basename(dataset).split("_")[0]
+        model_path = os.path.join(base_dir, "{}_{}".format(subject, model_name), "weights_3")
+        model_file_path = os.listdir(model_path)[0]
+
+        model = torch.load(os.path.join(model_path, model_file_path))
+
+        training_params = config_file.get("training_params")
+        fps = training_params["fps"]
+        time_span = int(1 / fps * 1000)
+        only_items = config_file.get("only_items")
+        n_frames = int(training_params["video_length_s"] * 1000 / time_span)
+
+        labels = load_data.get_labels_items() if only_items else load_data.get_labels()
+        labels = {v: k for k, v in labels.items()}
+
+        transform_function_test = transf.Compose([
+            FormatEventsForLiveStreaming(),
+            EventToFramesTest(width=training_params["event_width"],
+                              height=training_params["event_height"],
+                              time_span_ms=time_span,
+                              use_polarity=training_params["use_polarity"],
+                              use_decaying=training_params["decaying_time_surface"]),
+            RemoveIsolatedPixelsTest(),
+            AddPaddingToSquareVideoTest(target_size=training_params["frames_size"]),
+            ResizeClipsTest(size=training_params["frames_size"]),
+            VideoToTensorTest(),
+            RescaleTensor(scale=1 / 255., offset=0),
+
+        ])
+        index_equivalence_to_time = [math.floor(t / time_span) for t in t_list]
+        test_dataset = load_data.DAVISHandsDataset(dataset_directory=test_dir, transform=transform_function_test,
+                                                   only_items_labels=only_items)
+
+        indexes = list(np.arange(0, len(test_dataset)))
+        random.shuffle(indexes)
+
+        model.to(device)
+        model.eval()
+
+        confidence_list = []
+        true_label_list = []
+        with torch.no_grad():
+            for idx in indexes:
+                sample, y = test_dataset[idx]
+                x_frames = sample["frames"]
+                x_frames = x_frames.permute(1, 0, 2, 3, 4)
+                batch_size, channels, timesteps, height, width = x_frames.shape
+                x_frames = torch.reshape(x_frames, (-1, channels, timesteps, height, width))
+
+                x_frames = x_frames.permute(0, 2, 1, 3, 4)
+                x_frames = torch.reshape(x_frames, (1, batch_size*timesteps, channels, height, width))
+                x_frames = x_frames.permute(0, 2, 1, 3, 4)
+                model.reset_state()
+                confidence_list_sample = []
+                true_label = int(y.cpu().numpy())
+                for i in range(x_frames.shape[2]):
+                    input_data = x_frames[0, :, i]
+                    input_data = torch.unsqueeze(input_data, dim=0)
+                    output = F.softmax(model.stateful_prediction(input_data.to(device))).cpu().numpy()
+                    confidence_list_sample.append(output[0])
+                if len(confidence_list_sample) <= index_equivalence_to_time[-1]:
+                    extension = [confidence_list_sample[-1]] * \
+                                (index_equivalence_to_time[-1] + 1 - len(confidence_list_sample))
+                    confidence_list_sample.extend(extension)
+
+                confidence_list.append(np.array(confidence_list_sample)[index_equivalence_to_time])
+                true_label_list.append(true_label)
+        confidence_list = np.array(confidence_list)
+        true_label_list = np.array(true_label_list)
+
+        for i in range(len(index_equivalence_to_time)):
+            confidence = confidence_list[:, i]
+            arg_max = np.argmax(confidence, axis=-1)
+            accuracy = np.sum(arg_max == true_label_list) / arg_max.shape[0]
+            results[t_list[i]].append(accuracy)
+        results["subject"].append(subject)
+    pd_results = pd.DataFrame.from_dict(results)
+    pd_results.to_csv(os.path.join(base_dir,
+                                   "temporal_evaluation.csv"))
+    print(results)
+
+
+def test_3d_prediction_at_t(base_dir, model_name, device, t_list: list):
+    with open('config.yaml', 'r') as f:
+        config_file = yaml.full_load(f)
+
+    results = defaultdict(list)
+
+    dataset_dir = config_file.get("dataset")
+    for dataset in dataset_dir:
+        test_dir = "{}/test".format(dataset)
+        subject = os.path.basename(dataset).split("_")[0]
+        model_path = os.path.join(base_dir, "{}_{}".format(subject, model_name), "weights_3")
+        model_file_path = os.listdir(model_path)[0]
+
+        model = torch.load(os.path.join(model_path, model_file_path))
+
+        training_params = config_file.get("training_params")
+        fps = training_params["fps"]
+        time_span = int(1 / fps * 1000)
+        only_items = config_file.get("only_items")
+        n_frames = int(training_params["video_length_s"] * 1000 / time_span)
+
+        labels = load_data.get_labels_items() if only_items else load_data.get_labels()
+        labels = {v: k for k, v in labels.items()}
+
+        window_slide_s = (t_list[-1] - t_list[-2]) / 1000
+        transform_function_test = transf.Compose([
+            FormatEventsForTesting(video_length_s=training_params["video_length_s"], window_slide_s=window_slide_s),
+            EventToFramesTest(width=training_params["event_width"],
+                              height=training_params["event_height"],
+                              time_span_ms=time_span,
+                              use_polarity=training_params["use_polarity"],
+                              use_decaying=training_params["decaying_time_surface"]),
+            RemoveIsolatedPixelsTest(),
+            AddPaddingToSquareVideoTest(target_size=training_params["frames_size"]),
+            MaxFramesPerTimestepTest(max_timesteps=n_frames),
+            ResizeClipsTest(size=training_params["frames_size"]),
+            VideoToTensorTest(),
+            RescaleTensor(scale=1 / 255., offset=0),
+
+        ])
+
+        index_equivalence_to_time = [math.floor(t / time_span) for t in t_list]
+        test_dataset = load_data.DAVISHandsDataset(dataset_directory=test_dir, transform=transform_function_test,
+                                                   only_items_labels=only_items)
+
+        indexes = list(np.arange(0, len(test_dataset)))
+        random.shuffle(indexes)
+
+        model.to(device)
+        model.eval()
+
+        confidence_list = []
+        true_label_list = []
+        with torch.no_grad():
+            for idx in indexes:
+                sample, y = test_dataset[idx]
+                x_frames = sample["frames"]
+                x_frames = x_frames.permute(1, 0, 2, 3, 4)
+                batch_size, channels, timesteps, height, width = x_frames.shape
+                x_frames = torch.reshape(x_frames, (-1, channels, timesteps, height, width))
+                true_label = int(y.cpu().numpy())
+
+                output = F.softmax(model(x_frames.to(device))).cpu().numpy()
+
+                index_first_prediction = t_list.index(training_params["video_length_s"]*1000)
+
+                output = output[:min(len(t_list)-index_first_prediction, output.shape[0]), :]
+                if output.shape[0] < (len(t_list)-index_first_prediction):
+                    to_concatenate = np.array([output[-1]] *
+                                              ((len(t_list)-index_first_prediction) - output.shape[0]))
+                    output = np.concatenate((output, to_concatenate), axis=0)
+                confidence_list.append(output)
+                true_label_list.append(true_label)
+
+        confidence_list = np.array(confidence_list)
+        true_label_list = np.array(true_label_list)
+
+        for i in range(index_first_prediction):
+            results[t_list[i]].append(0.)
+
+        for i in range(confidence_list.shape[1]):
+            confidence = confidence_list[:, i]
+            arg_max = np.argmax(confidence, axis=-1)
+            accuracy = np.sum(arg_max == true_label_list) / arg_max.shape[0]
+            results[t_list[i+index_first_prediction]].append(accuracy)
+        results["subject"].append(subject)
+    pd_results = pd.DataFrame.from_dict(results)
+    pd_results.to_csv(os.path.join(base_dir,
+                                   "temporal_evaluation_rgbi3d.csv"))
+    print(results)
+
+
 if __name__ == '__main__':
     from models.mobilenet_transformer import MobilenetTransformer
     # model = torch.load("mobilenetlstm-decay-polarity-i-r_091_0.13.pt")
-    # model_aux = torch.load("mobilenettransformer-decay-polarity-i-r_108_0.08.pt")
-    model_aux = torch.load("mobilenettransformer-decay-polarity-i-r_105_0.07.pt")
+    model_aux = torch.load("mobilenettransformer-decay-polarity-i-r_108_0.08.pt")
+    # model_aux = torch.load("mobilenettransformer-decay-polarity-i-r_105_0.07.pt")
+    # model_aux = torch.load("mobilenettransformer-decay-polarity-i-r_113_0.18.pt")
     torch.save(model_aux.state_dict(), "state_dict")
 
     model = MobilenetTransformer(num_classes=30, d_model=256, num_heads=4, num_layers=1, use_mask=True)
@@ -361,3 +633,10 @@ if __name__ == '__main__':
     # generate_tsne_visualization(model, device)
     # real_time_live_prediction(model, device)
     attention_prediction(model, device)
+    # test_live_prediction_at_t("trained_models/Ablation_Val_3_tau33_decay_i_r_tracker",
+    #                           "mobilenetlstm-decay-polarity-i-r-t_60_112", device,
+    #                           t_list=[1, 250, 500, 750, 1000, 1250,  1500, 1750, 2000, 2250, 2500, 2750, 3000])
+
+    # test_3d_prediction_at_t("trained_models/Ablation_Val_3_tau33_decay_polarity_i_r_vanilla_b",
+    #                           "rgbi3d-decay-polarity-i-r_60_144", device,
+    #                           t_list=[1, 250, 500, 750, 1000, 1250,  1500, 1750, 2000, 2250, 2500, 2750, 3000])

@@ -65,4 +65,4 @@ def model_to_onnx(model, dest="EventClassifier.onnx"):
 
 
 if __name__ == '__main__':
-    compare_models_results("trained_models/Ablation_Val_3_tau33")
+    compare_models_results("trained_models/Ablation_Val_3_tau33_decay_polarity_i_r_vanilla_b")

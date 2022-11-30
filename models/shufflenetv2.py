@@ -192,6 +192,29 @@ if __name__ == "__main__":
     print(model)
     output = model(input_tensor)
     print(output.size())
+
+    def measure_time_performance(model, input_tensor, iterations=100):
+        import time
+        measures = []
+        model.cuda()
+        input_tensor = input_tensor.cuda()
+
+        with torch.no_grad():
+            output = model(input_tensor)
+
+        with torch.no_grad():
+            for i in range(iterations):
+                input_tensor = torch.rand(B, C, T, H, W).cuda()
+                start_time = time.time_ns()
+                output = model(input_tensor).cpu().numpy()
+                end_time = time.time_ns()
+                measures.append(end_time-start_time)
+        from statistics import mean, stdev
+        print("Mean", mean(measures) * 1e-6, "Stdev", stdev(measures) * 1e-6)
+        print(measures)
+        exit(0)
+    measure_time_performance(model, input_tensor, iterations=100)
+
     pytorch_total_params = sum(p.numel() for p in model.parameters() if p.requires_grad)
     print("Total number of trainable parameters: ", pytorch_total_params)
 

@@ -3,8 +3,7 @@ import torch.nn as nn
 import torchvision.models
 import math
 import torch.nn.functional as F
-from .models_utils import forward_multihead
-
+from models.models_utils import forward_multihead
 
 class Identity(nn.Module):
     def __init__(self):
@@ -221,13 +220,38 @@ class MobilenetTransformer(nn.Module):
 if __name__ == '__main__':
     from ptflops import get_model_complexity_info
     import torch.nn.functional as F
-    B, C, T, H, W = 1, 3, 60, 144, 144
+    B, C, T, H, W = 16, 3, 60, 144, 144
     input_tensor = torch.randn(B, C, T, H, W)
     model = MobilenetTransformer(num_classes=30, d_model=256, num_heads=4, num_layers=1, use_mask=True)
+
+    print(torch.__version__)
 
     print(model)
     output = model(input_tensor)
     print(output.size())
+
+    def measure_time_performance(model, input_tensor, iterations=100):
+        import time
+        measures = []
+        model.cuda()
+        input_tensor = input_tensor.cuda()
+
+        with torch.no_grad():
+            output = model(input_tensor)
+
+        with torch.no_grad():
+            for i in range(iterations):
+                input_tensor = torch.rand(B, C, T, H, W).cuda()
+                start_time = time.time_ns()
+                output = model(input_tensor).cpu().numpy()
+                end_time = time.time_ns()
+                measures.append(end_time-start_time)
+        from statistics import mean, stdev
+        print("Mean", mean(measures) * 1e-6, "Stdev", stdev(measures) * 1e-6)
+        print(measures)
+        exit(0)
+
+    measure_time_performance(model, input_tensor, iterations=100)
 
     y = model.get_attention_weights(input_tensor)
 
