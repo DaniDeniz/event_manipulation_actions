@@ -1,34 +1,26 @@
 dataset:
-#  - F:/Datasets/DavisHandSegments/data/organized_splitted_2
-#  - E:/Datasets/DavisHandSegments/data/davis_hand_dataset_tracker_npy
-#  - E:/Datasets/DavisHandSegments/data/and_davis_hand_dataset_val_3_tracker_npy
-#  - E:/Datasets/DavisHandSegments/data/cor_davis_hand_dataset_val_3_tracker_npy
-#  - E:/Datasets/DavisHandSegments/data/gui_davis_hand_dataset_val_3_tracker_npy
-#  - E:/Datasets/DavisHandSegments/data/kos_davis_hand_dataset_val_3_tracker_npy
-#  - E:/Datasets/DavisHandSegments/data/mic_davis_hand_dataset_val_3_tracker_npy
-#  - F:/Datasets/Telluride2015/DavisHandSegments/raw_data_processed
-  - E:/Datasets/Telluride2015/DavisHandSegments/davis_hand_dataset_npy
-  - E:/Datasets/Telluride2015/DavisHandSegments/and_davis_hand_dataset_val_3_npy
-  - E:/Datasets/Telluride2015/DavisHandSegments/cor_davis_hand_dataset_val_3_npy
-  - E:/Datasets/Telluride2015/DavisHandSegments/gui_davis_hand_dataset_val_3_npy
-  - E:/Datasets/Telluride2015/DavisHandSegments/kos_davis_hand_dataset_val_3_npy
-  - E:/Datasets/Telluride2015/DavisHandSegments/mic_davis_hand_dataset_val_3_npy
+  - /mnt/e/Datasets/DavisHandSegments/data/all_davis_hand_dataset_tracker_npy_folds/kfold1
+#  - /mnt/e/Datasets/Telluride2015/DavisHandSegments/organized_folds/kfold1
+#  - /mnt/e/Datasets/Telluride2015/DavisHandSegments/organized_folds/kfold2
+#  - /mnt/e/Datasets/Telluride2015/DavisHandSegments/organized_folds/kfold3
+#  - /mnt/e/Datasets/Telluride2015/DavisHandSegments/organized_folds/kfold4
 models:
 #  - s3dg
 #  - rgbi3d
 #  - mobilenetv2
 #  - shufflenetv2
 #  - mobilenetlstm
-  - mobilenettransformer
+#  - mobilenettransformer
+  - efficientnetgru
 training_params:
   epochs: [60, 10, 100]
   learning_rate: 3e-4
   fps: 30
   use_polarity: true
   decaying_time_surface: true
-  frames_size: 144
-  event_width: 160
-  event_height: 180
+  frames_size: 112
+  event_width: 70
+  event_height: 110
   video_length_s: 2
   patience: 5
   data_loader:
