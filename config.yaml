@@ -1,9 +1,9 @@
 dataset:
-  - /mnt/e/Datasets/DavisHandSegments/data/all_davis_hand_dataset_tracker_npy_folds/kfold1
-#  - /mnt/e/Datasets/Telluride2015/DavisHandSegments/organized_folds/kfold1
-#  - /mnt/e/Datasets/Telluride2015/DavisHandSegments/organized_folds/kfold2
-#  - /mnt/e/Datasets/Telluride2015/DavisHandSegments/organized_folds/kfold3
-#  - /mnt/e/Datasets/Telluride2015/DavisHandSegments/organized_folds/kfold4
+#  - /mnt/e/Datasets/DavisHandSegments/data/all_davis_hand_dataset_tracker_npy_folds/kfold1
+  - /mnt/e/Datasets/Telluride2015/DavisHandSegments/organized_folds/kfold1
+  - /mnt/e/Datasets/Telluride2015/DavisHandSegments/organized_folds/kfold2
+  - /mnt/e/Datasets/Telluride2015/DavisHandSegments/organized_folds/kfold3
+  - /mnt/e/Datasets/Telluride2015/DavisHandSegments/organized_folds/kfold4
 models:
 #  - s3dg
 #  - rgbi3d
@@ -18,9 +18,9 @@ training_params:
   fps: 30
   use_polarity: true
   decaying_time_surface: true
-  frames_size: 112
-  event_width: 70
-  event_height: 110
+  frames_size: 144
+  event_width: 160
+  event_height: 180
   video_length_s: 2
   patience: 5
   data_loader:
