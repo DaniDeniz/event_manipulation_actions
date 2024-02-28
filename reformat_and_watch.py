@@ -68,12 +68,13 @@ def organize_dataset_in_folders():
 def examine_organized_dataset(time_span, desired_fps):
     with open('config.yaml', 'r') as f:
         config_file = yaml.full_load(f)
-    dataset_dir = config_file.get("dataset")
-    dataset_dir = "{}/../organized".format(dataset_dir)
-    dest_directory = "{}/../organized_mp4".format(dataset_dir)
+    dataset_dir_ = config_file.get("dataset")
+    dataset_dir = "{}/organized".format(dataset_dir_[0])
+    dest_directory = "{}/organized_mp4".format(dataset_dir_[0])
     executor = concurrent.futures.ProcessPoolExecutor(max_workers=16)
     for item in os.listdir(dataset_dir):
         for actions in os.listdir(os.path.join(dataset_dir, item)):
+            os.makedirs(os.path.join(dest_directory, item, actions), exist_ok=True)
             for individual_segment in os.listdir(os.path.join(dataset_dir, item, actions)):
                 executor.submit(save_video, dataset_dir,
                                 os.path.join(item, actions), individual_segment,
