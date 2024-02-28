@@ -54,7 +54,6 @@ def train_model(dataset_dir, dataset_idx, training_params, config_file):
                                                              n_frames, training_params["frames_size"])
         os.makedirs(base_model_dir, exist_ok=True)
 
-        load_data.get_labels_items()
         config_file_for_model = copy.deepcopy(config_file)
 
         config_file_for_model["dataset"] = [config_file_for_model["dataset"][dataset_idx]]

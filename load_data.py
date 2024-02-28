@@ -33,7 +33,6 @@ def get_labels_items():
         c_name = list(c.keys())[0]
         final_classes_labels["{}".format(c_name)] = i
 
-    print(final_classes_labels)
     return final_classes_labels
 
 
