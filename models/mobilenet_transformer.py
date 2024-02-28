@@ -229,6 +229,7 @@ if __name__ == '__main__':
     print(model)
     output = model(input_tensor)
     print(output.size())
+    model.eval()
 
     def measure_time_performance(model, input_tensor, iterations=100):
         import time

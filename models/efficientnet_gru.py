@@ -1,6 +1,5 @@
 import torch
 import torch.nn as nn
-import torchvision.models
 import timm
 
 
@@ -13,7 +12,7 @@ class Identity(nn.Module):
 
 
 class EfficientNetGRU(nn.Module):
-    def __init__(self, num_classes, hidden_dims=128, num_lstm_layers=1):
+    def __init__(self, num_classes, hidden_dims=128, num_gru_layers=1):
         super(EfficientNetGRU, self).__init__()
         self.num_classes = num_classes
         self.hidden_dims = hidden_dims
@@ -22,9 +21,9 @@ class EfficientNetGRU(nn.Module):
         self.model.classifier = Identity()
         self.latent_space = nn.Sequential(nn.Linear(1280, self.latent_dim),
                                           nn.ReLU())
-        self.num_layers = num_lstm_layers
-        self.lstm = nn.LSTM(input_size=self.latent_dim, hidden_size=self.hidden_dims, num_layers=self.num_layers,
-                            batch_first=True)
+        self.num_layers = num_gru_layers
+        self.gru = nn.GRU(input_size=self.latent_dim, hidden_size=self.hidden_dims, num_layers=self.num_layers,
+                          batch_first=True)
 
         self.hidden_state = None
         self.h_x = None
@@ -83,15 +82,15 @@ class EfficientNetGRU(nn.Module):
         x = x.permute(0, 2, 1, 3, 4)
         conv_input = torch.reshape(x, (batch_size * timesteps, channel_x, h_x, w_x))
         conv_output = self.latent_space(self.model(conv_input))
-        lstm_input = conv_output.view(batch_size, timesteps, -1)
-        return lstm_input
+        gru_input = conv_output.view(batch_size, timesteps, -1)
+        return gru_input
 
     def forward(self, x):
         x = self.normalize_images(x)
             
-        lstm_input = self.process_with_cnn(x)
+        gru_input = self.process_with_cnn(x)
         
-        out, hidden = self.lstm(lstm_input, None)
+        out, hidden = self.gru(gru_input, None)
 
         x = out[:, -1, :].contiguous().view(-1, self.hidden_dims)
         x = self.classifier(x)
@@ -105,9 +104,9 @@ class EfficientNetGRU(nn.Module):
         if len(x.shape) < 5:
             x = torch.reshape(x, (x.shape[0], x.shape[1], 1, x.shape[2], x.shape[3]))
 
-        lstm_input = self.process_with_cnn(x)
+        gru_input = self.process_with_cnn(x)
 
-        out, self.hidden_state = self.lstm(lstm_input, self.hidden_state)
+        out, self.hidden_state = self.gru(gru_input, self.hidden_state)
 
         x = out[:, -1, :].contiguous().view(-1, self.hidden_dims)
         x = self.classifier(x)
@@ -117,7 +116,7 @@ class EfficientNetGRU(nn.Module):
 if __name__ == '__main__':
     from ptflops import get_model_complexity_info
     import torch.nn.functional as F
-    B, C, T, H, W = 1, 3, 60, 144, 144
+    B, C, T, H, W = 16, 3, 60, 112, 112
     input_tensor = torch.randn(B, C, T, H, W)
     model = EfficientNetGRU(num_classes=30, hidden_dims=256)
 
@@ -131,6 +130,29 @@ if __name__ == '__main__':
     with torch.no_grad():
         for i in range(60):
             output = F.softmax(model.stateful_prediction(dark_image), dim=1)
+
+    def measure_time_performance(model, input_tensor, iterations=100):
+        import time
+        measures = []
+        model.cuda()
+        input_tensor = input_tensor.cuda()
+
+        with torch.no_grad():
+            output = model(input_tensor)
+
+        with torch.no_grad():
+            for i in range(iterations):
+                input_tensor = torch.rand(B, C, T, H, W).cuda()
+                start_time = time.time_ns()
+                output = model(input_tensor).cpu().numpy()
+                end_time = time.time_ns()
+                measures.append(end_time-start_time)
+        from statistics import mean, stdev
+        print("Mean", mean(measures) * 1e-6, "Stdev", stdev(measures) * 1e-6)
+        print(measures)
+        exit(0)
+
+    measure_time_performance(model, input_tensor, iterations=100)
 
     pytorch_total_params = sum(p.numel() for p in model.parameters() if p.requires_grad)
 

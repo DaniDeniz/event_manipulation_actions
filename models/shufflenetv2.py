@@ -186,12 +186,13 @@ class ShuffleNetV2(nn.Module):
 
 if __name__ == "__main__":
     from ptflops import get_model_complexity_info
-    B, C, T, H, W = 1, 3, 60, 144, 144
+    B, C, T, H, W = 16, 3, 60, 144, 144
     input_tensor = torch.randn(B, C, T, H, W)
     model = ShuffleNetV2(num_classes=30, sample_size=144, in_channels=3)
     print(model)
     output = model(input_tensor)
     print(output.size())
+    model.eval()
 
     def measure_time_performance(model, input_tensor, iterations=100):
         import time
