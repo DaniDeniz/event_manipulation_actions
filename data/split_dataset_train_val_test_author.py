@@ -53,8 +53,9 @@ if __name__ == '__main__':
     parser.add_argument("--dataset_path", help="Path to event dataset", required=True)
     parser.add_argument("--subjects", help="List of subjects, provide them separated with spaces",
                         nargs="+", required=True)
-    parser.add_argument("--train_prop", help="Prop of train samples with respect to validation", default=0.85)
-    parser.add_argument("--random_seed", help="Random seed for generating the subsets", default=1234)
+    parser.add_argument("--train_prop", type=float, help="Prop of train samples with respect to validation",
+                        default=0.85)
+    parser.add_argument("--random_seed", type=int, help="Random seed for generating the subsets", default=1234)
 
     args = parser.parse_args()
 
