@@ -108,35 +108,6 @@ def split_dataset_train_val_test(train=0.7, test=0.15, val=0.15):
              for segment in segments_list[math.floor(segments_list_len * (train + val)):]]
 
 
-def split_dataset_train_val_test_author(train=0.75, author="and"):
-    import random
-    import math
-    dataset_dir = "E:/Datasets/DavisHandSegments/data/organized"
-    dest_dir = "{}_splitted_{}".format(dataset_dir, author)
-    for item in os.listdir(dataset_dir):
-        for actions in os.listdir(os.path.join(dataset_dir, item)):
-            segments_list = []
-            for individual_segment in os.listdir(os.path.join(dataset_dir, item, actions)):
-                segments_list.append((item, actions, individual_segment))
-            test_list = [s for s in segments_list if author in s[-1]]
-            train_val_list = [s for s in segments_list if author not in s[-1]]
-            random.shuffle(train_val_list)
-            train_val_list_len = len(train_val_list)
-            os.makedirs(os.path.join(dest_dir, "train", item, actions))
-            os.makedirs(os.path.join(dest_dir, "validation", item, actions))
-            os.makedirs(os.path.join(dest_dir, "test", item, actions))
-            [shutil.copy(os.path.join(dataset_dir, segment[0], segment[1], segment[2]),
-                         os.path.join(dest_dir, "train", segment[0], segment[1], segment[2]))
-             for segment in train_val_list[:math.floor(train_val_list_len*train)]]
-
-            [shutil.copy(os.path.join(dataset_dir, segment[0], segment[1], segment[2]),
-                         os.path.join(dest_dir, "validation", segment[0], segment[1], segment[2]))
-             for segment in train_val_list[math.floor(train_val_list_len * train):]]
-
-            [shutil.copy(os.path.join(dataset_dir, segment[0], segment[1], segment[2]),
-                         os.path.join(dest_dir, "test", segment[0], segment[1], segment[2]))
-             for segment in test_list]
-
 
 def save_generated_videos(list_of_frames, time_span, fps,  base_dir, video_name):
     list_of_frames_2 = []
@@ -149,4 +120,4 @@ def save_generated_videos(list_of_frames, time_span, fps,  base_dir, video_name)
 
 
 if __name__ == '__main__':
-    split_dataset_train_val_test_author(author="mic")
+    pass
