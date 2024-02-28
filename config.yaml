@@ -1,5 +1,6 @@
 dataset:
-  - E:/Datasets/DavisHandSegments/data/organized_splitted_2
+  - /hdd/DavisGranada2024-ActionRecognition/labeled-npy_folds/kfold_1
+  - /hdd/DavisGranada2024-ActionRecognition/labeled-npy_folds/kfold_2
 models:
 #  - s3dg
 #  - rgbi3d
@@ -11,11 +12,11 @@ training_params:
   epochs: [60, 10, 100]
   learning_rate: 3e-4
   fps: 30
-  use_polarity: false
+  use_polarity: true
   decaying_time_surface: true
-  frames_size: 112
-  event_width: 70
-  event_height: 110
+  frames_size: 144
+  event_width: 346
+  event_height: 260
   video_length_s: 2
   patience: 5
   data_loader:
@@ -56,10 +57,3 @@ classes:
       2: poke a hole
       3: peel
       4: spread
-  - spatula:
-      0: flip
-      1: actionA
-      2: actionB
-      3: actionC
-      4: actionD
-
