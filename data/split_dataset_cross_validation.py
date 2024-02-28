@@ -3,7 +3,7 @@ import shutil
 import argparse
 
 
-def split_dataset_cross_validation(dataset_dir: str, val_prop: float = 0.2, k: int = 4):
+def split_dataset_cross_validation(dataset_dir: str, val_prop: float = 0.2, k: int = 4, random_seed: int = 1234):
     import random
     from sklearn.model_selection import KFold
     dest_dir = "{}_folds".format(dataset_dir)
@@ -13,7 +13,7 @@ def split_dataset_cross_validation(dataset_dir: str, val_prop: float = 0.2, k: i
             for individual_segment in os.listdir(os.path.join(dataset_dir, item, actions)):
                 segments_list.append((item, actions, individual_segment))
 
-            k_fold = KFold(n_splits=k, shuffle=True)
+            k_fold = KFold(n_splits=k, shuffle=True, random_state=random_seed)
 
             for i, (indexes_train, indexes_test) in enumerate(k_fold.split(segments_list)):
                 random.shuffle(indexes_train)
@@ -49,6 +49,7 @@ if __name__ == '__main__':
     parser.add_argument("--dataset_path", help="Path to dataset to generate folds")
     parser.add_argument("--k", help="Number of folds")
     parser.add_argument("--validation_proportion", help="Prop of validation samples to extract from the train samples")
+    parser.add_argument("--random_seed", help="Random seed for generating the folds", default=1234)
 
     args = parser.parse_args()
     split_dataset_cross_validation(args.dataset_path, args.k, args.validation_proportion)
