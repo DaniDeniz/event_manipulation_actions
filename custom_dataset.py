@@ -82,7 +82,7 @@ def get_training_data(training_params, dataset_dir, only_items=False, contrastiv
     data_loader_train = DataLoader(train, batch_size=data_loader_params.get("batch_size"),
                                    shuffle=True,
                                    num_workers=data_loader_params.get("num_workers"),
-                                   pin_memory=True)
+                                   pin_memory=False)
     return data_loader_train
 
 
@@ -95,9 +95,9 @@ def get_validation_data(training_params, dataset_dir, only_items=False, contrast
                                       only_items_labels=only_items)
     data_loader_params = training_params.get("data_loader")
     data_loader_val = DataLoader(val,
-                                 batch_size=data_loader_params.get("batch_size")*2,
+                                 batch_size=data_loader_params.get("batch_size"),
                                  num_workers=data_loader_params.get("num_workers"),
-                                 pin_memory=True)
+                                 pin_memory=False)
     return data_loader_val
 
 
@@ -111,5 +111,5 @@ def get_test_data(training_params, dataset_dir, only_items=False):
     data_loader_params = training_params.get("data_loader")
     data_loader_test = DataLoader(test, batch_size=1,
                                   num_workers=data_loader_params.get("num_workers"),
-                                  pin_memory=True)
+                                  pin_memory=False)
     return data_loader_test
