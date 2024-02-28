@@ -46,9 +46,10 @@ if __name__ == '__main__':
         prog='Create folds for events dataset',
         description='Create folds for events dataset')
 
-    parser.add_argument("--dataset_path", help="Path to dataset to generate folds")
-    parser.add_argument("--k", help="Number of folds")
-    parser.add_argument("--validation_proportion", help="Prop of validation samples to extract from the train samples")
+    parser.add_argument("--dataset_path", help="Path to dataset to generate folds", required=True)
+    parser.add_argument("--k", help="Number of folds", required=True)
+    parser.add_argument("--validation_proportion", default=0.2,
+                        help="Prop of validation samples to extract from the train samples")
     parser.add_argument("--random_seed", help="Random seed for generating the folds", default=1234)
 
     args = parser.parse_args()
