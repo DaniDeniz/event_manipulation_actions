@@ -26,40 +26,40 @@ training_params:
 only_items: false
 
 classes:
-  cup:
-    0: drink
-    1: pound
-    2: shake
-    3: move
-    4: pour
-  stone:
-    0: pound
-    1: move
-    2: play
-    3: grind
-    4: carve
-  sponge:
-    0: squeeze
-    1: flip
-    2: wash
-    3: wipe
-    4: scratch
-  spoon:
-    0: scoop
-    1: stir
-    2: hit
-    3: eat
-    4: sprinkle
-  knife:
-    0: cut
-    1: chop
-    2: poke a hole
-    3: peel
-    4: spread
-  spatula:
-    0: flip
-    1: actionA
-    2: actionB
-    3: actionC
-    4: actionD
+  - cup:
+      0: drink
+      1: pound
+      2: shake
+      3: move
+      4: pour
+  - stone:
+      0: pound
+      1: move
+      2: play
+      3: grind
+      4: carve
+  - sponge:
+      0: squeeze
+      1: flip
+      2: wash
+      3: wipe
+      4: scratch
+  - spoon:
+      0: scoop
+      1: stir
+      2: hit
+      3: eat
+      4: sprinkle
+  - knife:
+      0: cut
+      1: chop
+      2: poke a hole
+      3: peel
+      4: spread
+  - spatula:
+      0: flip
+      1: actionA
+      2: actionB
+      3: actionC
+      4: actionD
 

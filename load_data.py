@@ -5,28 +5,35 @@ import yaml
 import os
 
 
+CONFIG_PATH = ""
+
+
 def get_labels():
-    with open('config.yaml', 'r') as f:
+    with open(CONFIG_PATH, 'r') as f:
         config_file = yaml.full_load(f)
     final_classes_labels = {}
     classes_ = config_file.get("classes")
 
-    for i, c in enumerate(classes_.keys()):
-        for k, v in classes_[c].items():
-            final_classes_labels["{}_{}".format(c, v)] = k + i * len(classes_[c].values())
+    for i, c in enumerate(classes_):
+        c_name = list(c.keys())[0]
+        objects_dict = list(c.values())[0]
+        for k, v in objects_dict.items():
+            final_classes_labels["{}_{}".format(c_name, v)] = k + i * len(objects_dict.values())
 
     return final_classes_labels
 
 
 def get_labels_items():
-    with open('config.yaml', 'r') as f:
+    with open(CONFIG_PATH, 'r') as f:
         config_file = yaml.full_load(f)
     final_classes_labels = {}
     classes_ = config_file.get("classes")
 
-    for i, c in enumerate(classes_.keys()):
-        final_classes_labels["{}".format(c)] = i
+    for i, c in enumerate(classes_):
+        c_name = list(c.keys())[0]
+        final_classes_labels["{}".format(c_name)] = i
 
+    print(final_classes_labels)
     return final_classes_labels
 
 
