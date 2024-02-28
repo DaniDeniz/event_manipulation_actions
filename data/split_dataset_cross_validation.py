@@ -53,4 +53,5 @@ if __name__ == '__main__':
     parser.add_argument("--random_seed", help="Random seed for generating the folds", default=1234)
 
     args = parser.parse_args()
-    split_dataset_cross_validation(args.dataset_path, args.k, args.validation_proportion)
+    split_dataset_cross_validation(args.dataset_path, k=args.k, val_prop=args.validation_proportion,
+                                   random_seed=args.random_seed)
