@@ -42,6 +42,9 @@ def train_model(dataset_dir, training_params, config_file):
             from models.mobilenet_transformer import MobilenetTransformer
             model = MobilenetTransformer(num_classes=6, d_model=256, num_heads=4, num_layers=1,
                                          use_mask=True, max_features_queue_size=n_frames)
+        elif "efficientnetgru" in m:
+            from models.efficientnet_gru import EfficientNetGRU
+            model = EfficientNetGRU(num_classes=6, hidden_dims=256)
         else:
             raise Exception("Model name {} not registered, create a compatible model in models/ first".format(m))
 
