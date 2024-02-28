@@ -47,10 +47,10 @@ if __name__ == '__main__':
         description='Create folds for events dataset')
 
     parser.add_argument("--dataset_path", help="Path to dataset to generate folds", required=True)
-    parser.add_argument("--k", help="Number of folds", required=True)
-    parser.add_argument("--validation_proportion", default=0.2,
+    parser.add_argument("--k", type=int, help="Number of folds", required=True)
+    parser.add_argument("--validation_proportion", default=0.2, type=float,
                         help="Prop of validation samples to extract from the train samples")
-    parser.add_argument("--random_seed", help="Random seed for generating the folds", default=1234)
+    parser.add_argument("--random_seed", type=int, help="Random seed for generating the folds", default=1234)
 
     args = parser.parse_args()
     split_dataset_cross_validation(args.dataset_path, k=args.k, val_prop=args.validation_proportion,
