@@ -1,6 +1,7 @@
 import yaml
 import train_model_in_phases
 import custom_dataset
+import argparse
 
 
 def train_model(dataset_dir, training_params, config_file):
@@ -51,8 +52,8 @@ def train_model(dataset_dir, training_params, config_file):
         train_model_in_phases.train(model, base_model_dir, m, training_params, dataset_dir)
 
 
-def main():
-    with open('config.yaml', 'r') as f:
+def main(config_path: str):
+    with open(config_path, 'r') as f:
         config_file = yaml.full_load(f)
 
     dataset_dirs = config_file.get("dataset")
@@ -62,4 +63,12 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    parser = argparse.ArgumentParser(
+        prog='Event-based manipulation action trainer')
+
+    parser.add_argument("--config_path",
+                        default="config.yaml",
+                        help="Path to training configuration file (yaml)")
+
+    args = parser.parse_args()
+    main(args.config_path)
