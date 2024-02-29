@@ -1,5 +1,4 @@
 import os
-import shutil
 import argparse
 import logging
 logging.basicConfig(level=logging.INFO)
@@ -13,6 +12,11 @@ def split_dataset_train_val_test_author(dataset_path, train_prop=0.85, author="s
     folder_name = os.path.basename(dataset_path)
     new_folder_name = "{}_{}".format(author, folder_name)
     dest_dir = os.path.join(os.path.dirname(dataset_path), new_folder_name)
+    os.makedirs(dest_dir, exist_ok=True)
+    train_segments = []
+    validation_segments = []
+    test_segments = []
+
     for item in os.listdir(dataset_path):
         for actions in os.listdir(os.path.join(dataset_path, item)):
             segments_list = []
@@ -22,20 +26,26 @@ def split_dataset_train_val_test_author(dataset_path, train_prop=0.85, author="s
             train_val_list = [s for s in segments_list if author not in s[-1]]
             random.shuffle(train_val_list)
             train_val_list_len = len(train_val_list)
-            os.makedirs(os.path.join(dest_dir, "train", item, actions))
-            os.makedirs(os.path.join(dest_dir, "validation", item, actions))
-            os.makedirs(os.path.join(dest_dir, "test", item, actions))
-            [shutil.copy(os.path.join(dataset_path, segment[0], segment[1], segment[2]),
-                         os.path.join(dest_dir, "train", segment[0], segment[1], segment[2]))
-             for segment in train_val_list[:math.floor(train_val_list_len*train_prop)]]
 
-            [shutil.copy(os.path.join(dataset_path, segment[0], segment[1], segment[2]),
-                         os.path.join(dest_dir, "validation", segment[0], segment[1], segment[2]))
-             for segment in train_val_list[math.floor(train_val_list_len * train_prop):]]
+            train_segments.extend([f"{segment[0]}/{segment[1]}/{segment[2]}"
+                                   for segment in train_val_list[:math.floor(train_val_list_len*train_prop)]])
 
-            [shutil.copy(os.path.join(dataset_path, segment[0], segment[1], segment[2]),
-                         os.path.join(dest_dir, "test", segment[0], segment[1], segment[2]))
-             for segment in test_list]
+            validation_segments.extend([f"{segment[0]}/{segment[1]}/{segment[2]}"
+                                        for segment in train_val_list[math.floor(train_val_list_len * train_prop):]])
+
+            test_segments.extend([f"{segment[0]}/{segment[1]}/{segment[2]}" for segment in test_list])
+
+    with open(os.path.join(dest_dir, "train.txt"), "w") as f_out:
+        for s in train_segments:
+            f_out.write(f"{s}\n")
+
+    with open(os.path.join(dest_dir, "validation.txt"), "w") as f_out:
+        for s in validation_segments:
+            f_out.write(f"{s}\n")
+
+    with open(os.path.join(dest_dir, "test.txt"), "w") as f_out:
+        for s in test_segments:
+            f_out.write(f"{s}\n")
 
 
 def split_dataset_by_subjects(dataset_path, subjects: list, train_prop: float = 0.85, random_seed: int = 1234):
