@@ -13,6 +13,7 @@ def split_dataset_cross_validation(dataset_dir: str, val_prop: float = 0.2, k: i
 
     for i in range(k):
         kfold_id = __get_kfold_id(i)
+        os.makedirs(os.path.join(dest_dir, kfold_id), exist_ok=True)
         with open(os.path.join(dest_dir, kfold_id, "train.txt"), "w") as f_out:
             pass
 
@@ -36,7 +37,6 @@ def split_dataset_cross_validation(dataset_dir: str, val_prop: float = 0.2, k: i
                 indexes_validation = indexes_train[-idx_val:]
                 indexes_train = indexes_train[:-idx_val]
                 kfold_id = __get_kfold_id(i)
-                os.makedirs(os.path.join(dest_dir, kfold_id), exist_ok=True)
 
                 segment_train = [segments_list[i] for i in indexes_train]
                 k_fold_train_segments = [f"{segment[0]}/{segment[1]}/{segment[2]}" for segment in segment_train]
