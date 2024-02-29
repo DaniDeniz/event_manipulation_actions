@@ -1,6 +1,8 @@
 dataset:
-  - /hdd/DavisGranada2024-ActionRecognition/labeled-npy_folds/kfold_1
-  - /hdd/DavisGranada2024-ActionRecognition/labeled-npy_folds/kfold_2
+  - /hdd/DavisGranada2024-ActionRecognition/labeled-npy_folds/kfold1
+  - /hdd/DavisGranada2024-ActionRecognition/labeled-npy_folds/kfold2
+  - /hdd/DavisGranada2024-ActionRecognition/labeled-npy_folds/kfold3
+  - /hdd/DavisGranada2024-ActionRecognition/labeled-npy_folds/kfold4
 models:
 #  - s3dg
 #  - rgbi3d
@@ -21,7 +23,7 @@ training_params:
   patience: 5
   data_loader:
     batch_size: 8
-    num_workers: 8
+    num_workers: 6
   model_properties:
     width_mult: 1.
 only_items: false
