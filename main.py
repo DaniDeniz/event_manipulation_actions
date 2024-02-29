@@ -8,7 +8,7 @@ import argparse
 import load_data
 
 
-def train_model(dataset_dir, dataset_idx, training_params, config_file):
+def train_model(data_location, dataset_dir, dataset_idx, training_params, config_file):
     time_span, n_frames = custom_dataset.get_frames_and_time_span(training_params)
 
     models_list_names = config_file.get("models")
@@ -62,7 +62,7 @@ def train_model(dataset_dir, dataset_idx, training_params, config_file):
         with open(os.path.join(base_model_dir, "config.yaml"), "w") as f_out:
             f_out.write(yaml.dump(config_file_for_model))
 
-        train_model_in_phases.train(model, base_model_dir, m, training_params, dataset_dir)
+        train_model_in_phases.train(model, base_model_dir, m, training_params, data_location, dataset_dir)
 
 
 def main(config_path: str):
@@ -74,7 +74,11 @@ def main(config_path: str):
     dataset_dirs = config_file.get("dataset")
     training_params = config_file.get("training_params")
     for dataset_idx, dataset_dir in enumerate(dataset_dirs):
-        train_model(dataset_dir, dataset_idx, training_params, config_file)
+        train_model(data_location=config_file.get("data_location"),
+                    dataset_dir=dataset_dir,
+                    dataset_idx=dataset_idx,
+                    training_params=training_params,
+                    config_file=config_file)
 
 
 if __name__ == '__main__':
