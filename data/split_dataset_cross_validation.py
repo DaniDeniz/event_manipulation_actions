@@ -1,12 +1,27 @@
 import os
-import shutil
 import argparse
+
+
+def __get_kfold_id(k_id: int):
+    return "kfold{}".format(k_id + 1)
 
 
 def split_dataset_cross_validation(dataset_dir: str, val_prop: float = 0.2, k: int = 4, random_seed: int = 1234):
     import random
     from sklearn.model_selection import KFold
     dest_dir = "{}_folds".format(dataset_dir)
+
+    for i in range(k):
+        kfold_id = __get_kfold_id(i)
+        with open(os.path.join(dest_dir, kfold_id, "train.txt"), "w") as f_out:
+            pass
+
+        with open(os.path.join(dest_dir, kfold_id, "validation.txt"), "w") as f_out:
+            pass
+
+        with open(os.path.join(dest_dir, kfold_id, "test.txt"), "w") as f_out:
+            pass
+
     for item in os.listdir(dataset_dir):
         for actions in os.listdir(os.path.join(dataset_dir, item)):
             segments_list = []
@@ -20,25 +35,30 @@ def split_dataset_cross_validation(dataset_dir: str, val_prop: float = 0.2, k: i
                 idx_val = int(len(indexes_train) * val_prop)
                 indexes_validation = indexes_train[-idx_val:]
                 indexes_train = indexes_train[:-idx_val]
-
-                os.makedirs(os.path.join(dest_dir, "kfold{}".format(i+1), "train", item, actions), exist_ok=True)
-                os.makedirs(os.path.join(dest_dir, "kfold{}".format(i+1), "validation", item, actions), exist_ok=True)
-                os.makedirs(os.path.join(dest_dir, "kfold{}".format(i+1), "test", item, actions), exist_ok=True)
+                kfold_id = __get_kfold_id(i)
+                os.makedirs(os.path.join(dest_dir, kfold_id), exist_ok=True)
 
                 segment_train = [segments_list[i] for i in indexes_train]
-                [shutil.copy(os.path.join(dataset_dir, segment[0], segment[1], segment[2]),
-                             os.path.join(dest_dir, "kfold{}".format(i+1), "train", segment[0], segment[1], segment[2]))
-                 for segment in segment_train]
+                k_fold_train_segments = [f"{segment[0]}/{segment[1]}/{segment[2]}" for segment in segment_train]
 
                 segment_validation = [segments_list[i] for i in indexes_validation]
-                [shutil.copy(os.path.join(dataset_dir, segment[0], segment[1], segment[2]),
-                             os.path.join(dest_dir, "kfold{}".format(i+1), "validation", segment[0], segment[1], segment[2]))
-                 for segment in segment_validation]
+                k_fold_validation_segments = [f"{segment[0]}/{segment[1]}/{segment[2]}"
+                                              for segment in segment_validation]
 
                 segment_test = [segments_list[i] for i in indexes_test]
-                [shutil.copy(os.path.join(dataset_dir, segment[0], segment[1], segment[2]),
-                             os.path.join(dest_dir, "kfold{}".format(i+1), "test", segment[0], segment[1], segment[2]))
-                 for segment in segment_test]
+                k_fold_test_segments = [f"{segment[0]}/{segment[1]}/{segment[2]}" for segment in segment_test]
+
+                with open(os.path.join(dest_dir, kfold_id, "train.txt"), "a") as f_out:
+                    for s in k_fold_train_segments:
+                        f_out.write(f"{s}\n")
+
+                with open(os.path.join(dest_dir, kfold_id, "validation.txt"), "a") as f_out:
+                    for s in k_fold_validation_segments:
+                        f_out.write(f"{s}\n")
+
+                with open(os.path.join(dest_dir, kfold_id, "test.txt"), "a") as f_out:
+                    for s in k_fold_test_segments:
+                        f_out.write(f"{s}\n")
 
 
 if __name__ == '__main__':
