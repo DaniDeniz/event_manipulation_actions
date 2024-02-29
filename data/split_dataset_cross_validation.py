@@ -21,23 +21,23 @@ def split_dataset_cross_validation(dataset_dir: str, val_prop: float = 0.2, k: i
                 indexes_validation = indexes_train[-idx_val:]
                 indexes_train = indexes_train[:-idx_val]
 
-                os.makedirs(os.path.join(dest_dir, "kfold_{}".format(i+1), "train", item, actions), exist_ok=True)
-                os.makedirs(os.path.join(dest_dir, "kfold_{}".format(i+1), "validation", item, actions), exist_ok=True)
-                os.makedirs(os.path.join(dest_dir, "kfold_{}".format(i+1), "test", item, actions), exist_ok=True)
+                os.makedirs(os.path.join(dest_dir, "kfold{}_".format(i+1), "train", item, actions), exist_ok=True)
+                os.makedirs(os.path.join(dest_dir, "kfold{}_".format(i+1), "validation", item, actions), exist_ok=True)
+                os.makedirs(os.path.join(dest_dir, "kfold{}_".format(i+1), "test", item, actions), exist_ok=True)
 
                 segment_train = [segments_list[i] for i in indexes_train]
                 [shutil.copy(os.path.join(dataset_dir, segment[0], segment[1], segment[2]),
-                             os.path.join(dest_dir, "kfold_{}".format(i+1), "train", segment[0], segment[1], segment[2]))
+                             os.path.join(dest_dir, "kfold{}_".format(i+1), "train", segment[0], segment[1], segment[2]))
                  for segment in segment_train]
 
                 segment_validation = [segments_list[i] for i in indexes_validation]
                 [shutil.copy(os.path.join(dataset_dir, segment[0], segment[1], segment[2]),
-                             os.path.join(dest_dir, "kfold_{}".format(i+1), "validation", segment[0], segment[1], segment[2]))
+                             os.path.join(dest_dir, "kfold{}_".format(i+1), "validation", segment[0], segment[1], segment[2]))
                  for segment in segment_validation]
 
                 segment_test = [segments_list[i] for i in indexes_test]
                 [shutil.copy(os.path.join(dataset_dir, segment[0], segment[1], segment[2]),
-                             os.path.join(dest_dir, "kfold_{}".format(i+1), "test", segment[0], segment[1], segment[2]))
+                             os.path.join(dest_dir, "kfold{}_".format(i+1), "test", segment[0], segment[1], segment[2]))
                  for segment in segment_test]
 
 
