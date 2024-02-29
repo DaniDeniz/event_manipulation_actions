@@ -30,10 +30,11 @@ def train():
     with open('config.yaml', 'r') as f:
         config_file = yaml.full_load(f)
 
-    dataset_dir = config_file.get("dataset")
-    train_dir = "{}/train".format(dataset_dir)
-    val_dir = "{}/validation".format(dataset_dir)
-    test_dir = "{}/test".format(dataset_dir)
+    data_location = config_file.get("data_location")
+    dataset_dir = config_file.get("dataset")[0]
+    train_file = "{}/train.txt".format(dataset_dir)
+    val_file = "{}/validation.txt".format(dataset_dir)
+    test_file = "{}/test.txt".format(dataset_dir)
 
     training_params = config_file.get("training_params")
     fps = training_params["fps"]
@@ -49,7 +50,7 @@ def train():
 
     transform_function = transf.Compose([RandomTimeWindow(video_length_s=training_params["video_length_s"]),
                                          EventToFrames(width=70, height=110, time_span_ms=time_span),
-                                         AddPaddingToSquareVideo(),
+                                         AddPaddingToSquareVideo(target_size=112),
                                          # ReduceNoise(),
                                          MaxFramesPerTimestep(max_timesteps=n_frames),
                                          VideoToTensor(),
@@ -72,7 +73,7 @@ def train():
     transform_function_test = transf.Compose([
         FormatEventsForTesting(video_length_s=2, window_slide_s=0.5),
         EventToFramesTest(width=70, height=110, time_span_ms=time_span),
-        AddPaddingToSquareVideoTest(),
+        AddPaddingToSquareVideoTest(target_size=112),
         # ReduceNoiseTest(),
         MaxFramesPerTimestepTest(max_timesteps=n_frames),
         ResizeClipsTest(size=training_params["frames_size"]),
@@ -82,11 +83,14 @@ def train():
     ])
 
     import load_data
-    train = load_data.DAVISHandsDataset(dataset_directory=train_dir, transform=transform_function,
+    train = load_data.DAVISHandsDataset(data_location=data_location,
+                                        split_specification_file=train_file, transform=transform_function,
                                         only_items_labels=only_items)
-    val = load_data.DAVISHandsDataset(dataset_directory=val_dir, transform=transform_function,
+    val = load_data.DAVISHandsDataset(data_location=data_location, split_specification_file=val_file,
+                                      transform=transform_function,
                                       only_items_labels=only_items)
-    test = load_data.DAVISHandsDataset(dataset_directory=test_dir, transform=transform_function_test,
+    test = load_data.DAVISHandsDataset(data_location=data_location, split_specification_file=test_file,
+                                       transform=transform_function_test,
                                        only_items_labels=only_items)
     data_loader_train = DataLoader(train, batch_size=8, shuffle=True, num_workers=16, pin_memory=True)
     data_loader_val = DataLoader(val, batch_size=1, shuffle=True, num_workers=8, pin_memory=True)
