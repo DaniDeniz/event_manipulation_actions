@@ -61,10 +61,13 @@ if __name__ == '__main__':
         prog='Generate UGR events dataset',
         description='Generate UGR events dataset')
 
-    parser.add_argument("--path_to_labeling", help="Path to csv file with labeling of raw events into actions")
-    parser.add_argument("--path_to_raw_events", help="Path to raw events from each subject in npy format")
-    parser.add_argument("--path_to_anonymize_to_id", help="Path json file mapping subjects to an anonymous id")
-    parser.add_argument("--path_to_final_dataset", help="Path resulting generated dataset")
+    parser.add_argument("--path_to_labeling", help="Path to csv file with labeling of raw events into actions",
+                        required=True)
+    parser.add_argument("--path_to_raw_events", help="Path to raw events from each subject in npy format",
+                        required=True)
+    parser.add_argument("--path_to_anonymize_to_id", help="Path json file mapping subjects to an anonymous id",
+                        required=True)
+    parser.add_argument("--path_to_final_dataset", help="Path resulting generated dataset", required=True)
 
     args = parser.parse_args()
     
