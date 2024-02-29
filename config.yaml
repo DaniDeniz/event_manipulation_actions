@@ -1,9 +1,21 @@
-data_location: /hdd/DavisGranada2024-ActionRecognition/davis-ugr-npy
+data_location: E:/Datasets/DavisGranada2024-ActionRecognition/davis-ugr-npy
 dataset:
   - /hdd/DavisGranada2024-ActionRecognition/davis-ugr-npy_folds/kfold1
   - /hdd/DavisGranada2024-ActionRecognition/davis-ugr-npy_folds/kfold2
   - /hdd/DavisGranada2024-ActionRecognition/davis-ugr-npy_folds/kfold3
   - /hdd/DavisGranada2024-ActionRecognition/davis-ugr-npy_folds/kfold4
+  - /hdd/DavisGranada2024-ActionRecognition/s6_davis-ugr-npy
+  - /hdd/DavisGranada2024-ActionRecognition/s7_davis-ugr-npy
+  - /hdd/DavisGranada2024-ActionRecognition/s8_davis-ugr-npy
+  - /hdd/DavisGranada2024-ActionRecognition/s9_davis-ugr-npy
+  - /hdd/DavisGranada2024-ActionRecognition/s10_davis-ugr-npy
+  - /hdd/DavisGranada2024-ActionRecognition/s11_davis-ugr-npy
+  - /hdd/DavisGranada2024-ActionRecognition/s12_davis-ugr-npy
+  - /hdd/DavisGranada2024-ActionRecognition/s13_davis-ugr-npy
+  - /hdd/DavisGranada2024-ActionRecognition/s14_davis-ugr-npy
+  - /hdd/DavisGranada2024-ActionRecognition/s15_davis-ugr-npy
+  - /hdd/DavisGranada2024-ActionRecognition/s16_davis-ugr-npy
+  - /hdd/DavisGranada2024-ActionRecognition/s17_davis-ugr-npy
 models:
 #  - s3dg
 #  - rgbi3d
