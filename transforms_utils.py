@@ -39,12 +39,12 @@ def compose_decaying_time_surface_in_ms_polarity(polarity_values, x_values, y_va
         idx = sum(idx_list)
 
         polarity = polarity_values[:idx] == 1
-        x_negative = x_values[:idx][~polarity].astype(np.int)
-        y_negative = y_values[:idx][~polarity].astype(np.int)
-        x_positive = x_values[:idx][polarity].astype(np.int)
-        y_positive = y_values[:idx][polarity].astype(np.int)
-        ts_positive = ts_values[:idx][polarity].astype(np.float)
-        ts_negative = ts_values[:idx][~polarity].astype(np.float)
+        x_negative = x_values[:idx][~polarity].astype(np.uint16)
+        y_negative = y_values[:idx][~polarity].astype(np.uint16)
+        x_positive = x_values[:idx][polarity].astype(np.uint16)
+        y_positive = y_values[:idx][polarity].astype(np.uint16)
+        ts_positive = ts_values[:idx][polarity].astype(np.float32)
+        ts_negative = ts_values[:idx][~polarity].astype(np.float32)
         last_ts = ts_values[:idx][-1]
 
         positive_frame = np.zeros((max_h, max_w), np.float32)
@@ -87,10 +87,10 @@ def compose_frame_in_ms_polarity(polarity_values, x_values, y_values, ts_values,
     while ts_values.shape[0] > 0:
         idx = event_to_image.find_idx_by_time(ts_values, time_span_microseconds)
         polarity = polarity_values[0:idx] == 1
-        x_negative = x_values[0:idx][~polarity].astype(np.int)
-        y_negative = y_values[0:idx][~polarity].astype(np.int)
-        x_positive = x_values[0:idx][polarity].astype(np.int)
-        y_positive = y_values[0:idx][polarity].astype(np.int)
+        x_negative = x_values[0:idx][~polarity].astype(np.uint16)
+        y_negative = y_values[0:idx][~polarity].astype(np.uint16)
+        x_positive = x_values[0:idx][polarity].astype(np.uint16)
+        y_positive = y_values[0:idx][polarity].astype(np.uint16)
 
         # Inverted height and width because the image is going to be rotated 90 degrees
         current_frame = process_polarity_frame(x_positive, y_positive, x_negative, y_negative,
