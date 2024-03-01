@@ -36,8 +36,8 @@ training_params:
   video_length_s: 2
   patience: 5
   data_loader:
-    batch_size: 8
-    num_workers: 6
+    batch_size: 6
+    num_workers: 0
   model_properties:
     width_mult: 1.
 only_items: false
