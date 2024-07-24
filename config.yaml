@@ -1,5 +1,22 @@
+data_location: /workspace/DavisGranada2024-ActionRecognition/davis-ugr-npy
 dataset:
-  - E:/Datasets/DavisHandSegments/data/organized_splitted_2
+  - /workspace/DavisGranada2024-ActionRecognition/davis-ugr-npy_folds/kfold1
+  - /workspace/DavisGranada2024-ActionRecognition/davis-ugr-npy_folds/kfold2
+  - /workspace/DavisGranada2024-ActionRecognition/davis-ugr-npy_folds/kfold3
+  - /workspace/DavisGranada2024-ActionRecognition/davis-ugr-npy_folds/kfold4
+  - /workspace/DavisGranada2024-ActionRecognition/s6_davis-ugr-npy
+  - /workspace/DavisGranada2024-ActionRecognition/s7_davis-ugr-npy
+  - /workspace/DavisGranada2024-ActionRecognition/s8_davis-ugr-npy
+  - /workspace/DavisGranada2024-ActionRecognition/s9_davis-ugr-npy
+  - /workspace/DavisGranada2024-ActionRecognition/s10_davis-ugr-npy
+  - /workspace/DavisGranada2024-ActionRecognition/s11_davis-ugr-npy
+  - /workspace/DavisGranada2024-ActionRecognition/s12_davis-ugr-npy
+  - /workspace/DavisGranada2024-ActionRecognition/s13_davis-ugr-npy
+  - /workspace/DavisGranada2024-ActionRecognition/s14_davis-ugr-npy
+  - /workspace/DavisGranada2024-ActionRecognition/s15_davis-ugr-npy
+  - /workspace/DavisGranada2024-ActionRecognition/s16_davis-ugr-npy
+  - /workspace/DavisGranada2024-ActionRecognition/s17_davis-ugr-npy
+
 models:
 #  - s3dg
 #  - rgbi3d
@@ -11,55 +28,48 @@ training_params:
   epochs: [60, 10, 100]
   learning_rate: 3e-4
   fps: 30
-  use_polarity: false
+  use_polarity: true
   decaying_time_surface: true
-  frames_size: 112
-  event_width: 70
-  event_height: 110
+  frames_size: 144
+  event_width: 346
+  event_height: 260
   video_length_s: 2
   patience: 5
   data_loader:
-    batch_size: 8
-    num_workers: 8
+    batch_size: 6
+    num_workers: 0
   model_properties:
     width_mult: 1.
 only_items: false
 
 classes:
-  cup:
-    0: drink
-    1: pound
-    2: shake
-    3: move
-    4: pour
-  stone:
-    0: pound
-    1: move
-    2: play
-    3: grind
-    4: carve
-  sponge:
-    0: squeeze
-    1: flip
-    2: wash
-    3: wipe
-    4: scratch
-  spoon:
-    0: scoop
-    1: stir
-    2: hit
-    3: eat
-    4: sprinkle
-  knife:
-    0: cut
-    1: chop
-    2: poke a hole
-    3: peel
-    4: spread
-  spatula:
-    0: flip
-    1: actionA
-    2: actionB
-    3: actionC
-    4: actionD
-
+  - cup:
+      0: drink
+      1: pound
+      2: shake
+      3: move
+      4: pour
+  - stone:
+      0: pound
+      1: move
+      2: play
+      3: grind
+      4: carve
+  - sponge:
+      0: squeeze
+      1: flip
+      2: wash
+      3: wipe
+      4: scratch
+  - spoon:
+      0: scoop
+      1: stir
+      2: hit
+      3: eat
+      4: sprinkle
+  - knife:
+      0: cut
+      1: chop
+      2: poke a hole
+      3: peel
+      4: spread

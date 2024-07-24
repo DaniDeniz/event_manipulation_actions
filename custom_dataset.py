@@ -71,12 +71,14 @@ def test_transform(training_params):
     return transform_function_test
 
 
-def get_training_data(training_params, dataset_dir, only_items=False, contrastive_learning=False):
-    train_dir = "{}/train".format(dataset_dir)
+def get_training_data(training_params, data_location, dataset_dir, only_items=False, contrastive_learning=False):
+    train_file = "{}/train.txt".format(dataset_dir)
     transform_function = train_and_validation_transform(training_params=training_params)
     if contrastive_learning:
         transform_function = TwoCropTransform(transform_function)
-    train = load_data.DAVISHandsDataset(dataset_directory=train_dir, transform=transform_function,
+    train = load_data.DAVISHandsDataset(data_location=data_location,
+                                        split_specification_file=train_file,
+                                        transform=transform_function,
                                         only_items_labels=only_items)
     data_loader_params = training_params.get("data_loader")
     data_loader_train = DataLoader(train, batch_size=data_loader_params.get("batch_size"),
@@ -86,26 +88,30 @@ def get_training_data(training_params, dataset_dir, only_items=False, contrastiv
     return data_loader_train
 
 
-def get_validation_data(training_params, dataset_dir, only_items=False, contrastive_learning=False):
-    val_dir = "{}/validation".format(dataset_dir)
+def get_validation_data(training_params, data_location, dataset_dir, only_items=False, contrastive_learning=False):
+    val_file = "{}/validation.txt".format(dataset_dir)
     transform_function = train_and_validation_transform(training_params=training_params)
     if contrastive_learning:
         transform_function = TwoCropTransform(transform_function)
-    val = load_data.DAVISHandsDataset(dataset_directory=val_dir, transform=transform_function,
+    val = load_data.DAVISHandsDataset(data_location=data_location,
+                                      split_specification_file=val_file,
+                                      transform=transform_function,
                                       only_items_labels=only_items)
     data_loader_params = training_params.get("data_loader")
     data_loader_val = DataLoader(val,
-                                 batch_size=data_loader_params.get("batch_size")*2,
+                                 batch_size=data_loader_params.get("batch_size"),
                                  num_workers=data_loader_params.get("num_workers"),
                                  pin_memory=True)
     return data_loader_val
 
 
-def get_test_data(training_params, dataset_dir, only_items=False):
-    test_dir = "{}/test".format(dataset_dir)
+def get_test_data(training_params, data_location, dataset_dir, only_items=False):
+    test_file = "{}/test.txt".format(dataset_dir)
     transform_function = test_transform(training_params=training_params)
 
-    test = load_data.DAVISHandsDataset(dataset_directory=test_dir, transform=transform_function,
+    test = load_data.DAVISHandsDataset(data_location=data_location,
+                                       split_specification_file=test_file,
+                                       transform=transform_function,
                                        only_items_labels=only_items)
 
     data_loader_params = training_params.get("data_loader")

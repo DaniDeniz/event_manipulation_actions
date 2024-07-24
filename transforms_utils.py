@@ -39,33 +39,33 @@ def compose_decaying_time_surface_in_ms_polarity(polarity_values, x_values, y_va
         idx = sum(idx_list)
 
         polarity = polarity_values[:idx] == 1
-        x_negative = x_values[:idx][~polarity].astype(np.int)
-        y_negative = y_values[:idx][~polarity].astype(np.int)
-        x_positive = x_values[:idx][polarity].astype(np.int)
-        y_positive = y_values[:idx][polarity].astype(np.int)
-        ts_positive = ts_values[:idx][polarity].astype(np.float)
-        ts_negative = ts_values[:idx][~polarity].astype(np.float)
+        x_negative = x_values[:idx][~polarity].astype(np.uint16)
+        y_negative = y_values[:idx][~polarity].astype(np.uint16)
+        x_positive = x_values[:idx][polarity].astype(np.uint16)
+        y_positive = y_values[:idx][polarity].astype(np.uint16)
+        ts_positive = ts_values[:idx][polarity].astype(np.float32)
+        ts_negative = ts_values[:idx][~polarity].astype(np.float32)
         last_ts = ts_values[:idx][-1]
 
-        positive_frame = np.zeros((max_w, max_h), np.float32)
+        positive_frame = np.zeros((max_h, max_w), np.float32)
         if len(ts_positive) > 0:
             aux = ts_positive - last_ts
             aux /= time_span_microseconds
-            positive_frame[x_positive, y_positive] = np.exp(aux)
+            positive_frame[y_positive, x_positive] = np.exp(aux)
 
-        negative_frame = np.zeros((max_w, max_h), np.float32)
+        negative_frame = np.zeros((max_h, max_w), np.float32)
         if len(ts_negative) > 0:
             aux = ts_negative - last_ts
             aux /= time_span_microseconds
-            negative_frame[x_negative, y_negative] = np.exp(aux)
+            negative_frame[y_negative, x_negative] = np.exp(aux)
+
         if use_polarity:
-            current_frame = np.full((max_w, max_h, 3), 0, dtype=np.float32)
+            current_frame = np.full((max_h, max_w, 3), 0, dtype=np.float32)
             current_frame[:, :, 0] = positive_frame
             current_frame[:, :, 2] = negative_frame
         else:
             current_frame = np.maximum(positive_frame, negative_frame)
 
-        current_frame = cv2.rotate(current_frame, cv2.ROTATE_90_CLOCKWISE)
         current_frame = cv2.normalize(current_frame, 0, 255, norm_type=cv2.NORM_MINMAX)
         current_frame = current_frame.astype(np.uint8)
 
@@ -87,10 +87,10 @@ def compose_frame_in_ms_polarity(polarity_values, x_values, y_values, ts_values,
     while ts_values.shape[0] > 0:
         idx = event_to_image.find_idx_by_time(ts_values, time_span_microseconds)
         polarity = polarity_values[0:idx] == 1
-        x_negative = x_values[0:idx][~polarity].astype(np.int)
-        y_negative = y_values[0:idx][~polarity].astype(np.int)
-        x_positive = x_values[0:idx][polarity].astype(np.int)
-        y_positive = y_values[0:idx][polarity].astype(np.int)
+        x_negative = x_values[0:idx][~polarity].astype(np.uint16)
+        y_negative = y_values[0:idx][~polarity].astype(np.uint16)
+        x_positive = x_values[0:idx][polarity].astype(np.uint16)
+        y_positive = y_values[0:idx][polarity].astype(np.uint16)
 
         # Inverted height and width because the image is going to be rotated 90 degrees
         current_frame = process_polarity_frame(x_positive, y_positive, x_negative, y_negative,

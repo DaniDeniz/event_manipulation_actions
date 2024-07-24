@@ -278,6 +278,24 @@ class FormatEventsForTesting:
         return sample
 
 
+class FormatEventsForLiveStreaming:
+    def __init__(self):
+        pass
+
+    def __call__(self, sample):
+        events = sample["events"]
+        events["t"] -= events["t"][0]
+        new_events = defaultdict(list)
+
+        new_events["t"].append(events["t"])
+        new_events["x"].append(events["x"])
+        new_events["y"].append(events["y"])
+        new_events["p"].append(events["p"])
+
+        sample["events"] = new_events
+        return sample
+
+
 class EventToFramesTest:
     def __init__(self, width=110, height=70, time_span_ms=16, use_polarity=False, use_decaying=False):
         if use_decaying:
@@ -301,7 +319,8 @@ class EventToFramesTest:
                         "x": events["x"][i],
                         "y": events["y"][i],
                         "p": events["p"][i],
-                        }
+                        },
+                        "events_id": sample["events_id"]
                     }
                 )["frames"])
         del sample["events"]

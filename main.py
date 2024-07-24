@@ -1,14 +1,19 @@
+import copy
+import os
+
 import yaml
 import train_model_in_phases
 import custom_dataset
+import argparse
+import load_data
 
 
-def train_model(dataset_dir, training_params, config_file):
+def train_model(data_location, dataset_dir, dataset_idx, training_params, config_file):
     time_span, n_frames = custom_dataset.get_frames_and_time_span(training_params)
 
     models_list_names = config_file.get("models")
     in_channels = 3 if training_params["use_polarity"] else 1
-    for m in models_list_names:
+    for m_idx, m in enumerate(models_list_names):
         if "rgbi3d" in m:
             from models.rgbi3d import RGBI3D
             model = RGBI3D(num_classes=6, in_channels=in_channels)
@@ -47,19 +52,42 @@ def train_model(dataset_dir, training_params, config_file):
 
         base_model_dir = "trained_models/{}_{}_{}_{}".format(dataset_dir.split("/")[-1].split("_")[0], m,
                                                              n_frames, training_params["frames_size"])
+        os.makedirs(base_model_dir, exist_ok=True)
 
-        train_model_in_phases.train(model, base_model_dir, m, training_params, dataset_dir)
+        config_file_for_model = copy.deepcopy(config_file)
+
+        config_file_for_model["dataset"] = [config_file_for_model["dataset"][dataset_idx]]
+        config_file_for_model["models"] = [config_file_for_model["models"][m_idx]]
+
+        with open(os.path.join(base_model_dir, "config.yaml"), "w") as f_out:
+            f_out.write(yaml.dump(config_file_for_model))
+
+        train_model_in_phases.train(model, base_model_dir, m, training_params, data_location, dataset_dir)
 
 
-def main():
-    with open('config.yaml', 'r') as f:
+def main(config_path: str):
+    with open(config_path, 'r') as f:
         config_file = yaml.full_load(f)
+
+    load_data.CONFIG_PATH = config_path
 
     dataset_dirs = config_file.get("dataset")
     training_params = config_file.get("training_params")
-    for dataset_dir in dataset_dirs:
-        train_model(dataset_dir, training_params, config_file)
+    for dataset_idx, dataset_dir in enumerate(dataset_dirs):
+        train_model(data_location=config_file.get("data_location"),
+                    dataset_dir=dataset_dir,
+                    dataset_idx=dataset_idx,
+                    training_params=training_params,
+                    config_file=config_file)
 
 
 if __name__ == '__main__':
-    main()
+    parser = argparse.ArgumentParser(
+        prog='Event-based manipulation action trainer')
+
+    parser.add_argument("--config_path",
+                        default="config.yaml",
+                        help="Path to training configuration file (yaml)")
+
+    args = parser.parse_args()
+    main(args.config_path)
