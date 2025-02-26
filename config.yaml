@@ -1,31 +1,27 @@
-data_location: /workspace/DavisGranada2024-ActionRecognition/davis-ugr-npy
+data_location: /workspace/dataset_complete/davis-ugr-npy
 dataset:
-  - /workspace/DavisGranada2024-ActionRecognition/davis-ugr-npy_folds/kfold1
-  - /workspace/DavisGranada2024-ActionRecognition/davis-ugr-npy_folds/kfold2
-  - /workspace/DavisGranada2024-ActionRecognition/davis-ugr-npy_folds/kfold3
-  - /workspace/DavisGranada2024-ActionRecognition/davis-ugr-npy_folds/kfold4
-  - /workspace/DavisGranada2024-ActionRecognition/s6_davis-ugr-npy
-  - /workspace/DavisGranada2024-ActionRecognition/s7_davis-ugr-npy
-  - /workspace/DavisGranada2024-ActionRecognition/s8_davis-ugr-npy
-  - /workspace/DavisGranada2024-ActionRecognition/s9_davis-ugr-npy
-  - /workspace/DavisGranada2024-ActionRecognition/s10_davis-ugr-npy
-  - /workspace/DavisGranada2024-ActionRecognition/s11_davis-ugr-npy
-  - /workspace/DavisGranada2024-ActionRecognition/s12_davis-ugr-npy
-  - /workspace/DavisGranada2024-ActionRecognition/s13_davis-ugr-npy
-  - /workspace/DavisGranada2024-ActionRecognition/s14_davis-ugr-npy
-  - /workspace/DavisGranada2024-ActionRecognition/s15_davis-ugr-npy
-  - /workspace/DavisGranada2024-ActionRecognition/s16_davis-ugr-npy
-  - /workspace/DavisGranada2024-ActionRecognition/s17_davis-ugr-npy
-
+    - /workspace/dataset_complete/s6_davis-ugr-npy
+    - /workspace/dataset_complete/s7_davis-ugr-npy
+    - /workspace/dataset_complete/s8_davis-ugr-npy
+    - /workspace/dataset_complete/s9_davis-ugr-npy
+    - /workspace/dataset_complete/s10_davis-ugr-npy
+    - /workspace/dataset_complete/s11_davis-ugr-npy
+    - /workspace/dataset_complete/s12_davis-ugr-npy
+    - /workspace/dataset_complete/s13_davis-ugr-npy
+    - /workspace/dataset_complete/s14_davis-ugr-npy
+    - /workspace/dataset_complete/s15_davis-ugr-npy
+    - /workspace/dataset_complete/s16_davis-ugr-npy
+    - /workspace/dataset_complete/s17_davis-ugr-npy
 models:
-#  - s3dg
-#  - rgbi3d
-#  - mobilenetv2
-#  - shufflenetv2
-#  - mobilenetlstm
+  # - s3dg
+  # - rgbi3d
+  # - mobilenetv2
+  # - shufflenetv2
+  # - mobilenetlstm
   - mobilenettransformer
+
 training_params:
-  epochs: [60, 10, 100]
+  epochs: [80, 10, 80]
   learning_rate: 3e-4
   fps: 30
   use_polarity: true
@@ -36,8 +32,8 @@ training_params:
   video_length_s: 2
   patience: 5
   data_loader:
-    batch_size: 6
-    num_workers: 0
+    batch_size: 8
+    num_workers: 16
   model_properties:
     width_mult: 1.
 only_items: false
