@@ -37,7 +37,7 @@ class PositionalEncoding(nn.Module):
 
 class MobilenetTransformer(nn.Module):
     def __init__(self, num_classes, d_model=256, layer_norm_eps=1e-5, num_heads=2, num_layers=2,
-                 max_features_queue_size=60, use_mask=False):
+                 max_features_queue_size=60, use_mask=False, dropout=0.25):
         super(MobilenetTransformer, self).__init__()
         self.max_features_queue_size = max_features_queue_size
         self.feature_queue = None
@@ -47,8 +47,7 @@ class MobilenetTransformer(nn.Module):
         self.model = torchvision.models.mobilenet_v2(pretrained=True)
         self.model.classifier = Identity()
         self.latent_dim = d_model
-        self.latent_space = nn.Sequential(nn.Linear(1280, self.latent_dim),
-                                          nn.ReLU())
+        self.latent_space = nn.Sequential(nn.Linear(1280, self.latent_dim))
         self.num_heads = num_heads
         self.num_layers = num_layers
         self.positional_encoding = PositionalEncoding(d_model, max_len=100)
@@ -59,10 +58,10 @@ class MobilenetTransformer(nn.Module):
                                                          norm=encoder_norm)
 
         self.classifier = nn.Sequential(
-            nn.Dropout(0.25),
+            nn.Dropout(dropout),
             nn.Linear(self.d_model, self.d_model // 2),
             nn.ReLU(),
-            nn.Dropout(0.25),
+            nn.Dropout(dropout),
             nn.Linear(self.d_model // 2, num_classes)
         )
         self._reset_parameters()
@@ -115,9 +114,6 @@ class MobilenetTransformer(nn.Module):
     def fine_tuning(self):
         for p in self.parameters():
             p.requires_grad = True
-
-        # for p in self.model.parameters():
-        #     p.requires_grad = False
 
     def process_with_cnn(self, x):
         batch_size, channel_x, timesteps, h_x, w_x = x.shape
@@ -187,33 +183,26 @@ class MobilenetTransformer(nn.Module):
 
         x = self.classifier(out)
         return x
+    
+    def forward_multihead(self, attn_module, query, key, value, attn_mask=None):
+        output, attn_weights = attn_module(query, key, value, attn_mask=attn_mask, average_attn_weights=False)
+        
+        return output, attn_weights
+    
+    def get_attention_weights(self, x=None):
+        if x is None:
+            x = self.feature_queue
+        else:
+            x = self.normalize_images(x)
+            x = self.process_with_cnn(x)
+            x = x.permute(1, 0, 2)
 
+        src = self.positional_encoding(x)
+        attention_weights = []
+        if self.use_mask:
+            mask = self.generate_square_subsequent_mask(int(src.shape[0]), x.device)
+            for mod in self.transformer_encoder.layers:
+                _, att_weights = self.forward_multihead(mod.self_attn, src, src, src, attn_mask=mask)
+                attention_weights.append(att_weights)
 
-if __name__ == '__main__':
-    from ptflops import get_model_complexity_info
-    import torch.nn.functional as F
-    B, C, T, H, W = 1, 1, 60, 112, 112
-    input_tensor = torch.randn(B, C, T, H, W)
-    model = MobilenetTransformer(num_classes=6, d_model=256, num_heads=4, num_layers=1)
-
-    print(model)
-    output = model(input_tensor)
-    print(output.size())
-
-    dark_image = torch.zeros(B, C, H, W, dtype=torch.float)
-
-    model.eval()
-    with torch.no_grad():
-        for i in range(60):
-            output = F.softmax(model.stateful_prediction(dark_image), dim=1)
-
-    pytorch_total_params = sum(p.numel() for p in model.parameters() if p.requires_grad)
-
-    # flops, prms = profile(model, input_size=(B, C, T, H, W))
-
-    macs, params = get_model_complexity_info(model, (C, T, H, W), as_strings=True,
-                                             print_per_layer_stat=True, verbose=True)
-    print('{:<30}  {:<8}'.format('Computational complexity: ', macs))
-    print('{:<30}  {:<8}'.format('Number of parameters: ', params))
-    print("Total number of trainable parameters: ", pytorch_total_params)
-    # print("Total number of FLOPs: ", flops)
+        return attention_weights
