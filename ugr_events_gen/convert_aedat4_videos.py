@@ -3,9 +3,11 @@ import pandas as pd
 import os
 import numpy as np
 import argparse
-import shutil
 
-def process_aedat(event_file, group, aedat_dir, output_dir, subject_map, subject_counters, current_id):
+current_id = 1
+
+def process_aedat(event_file, group, aedat_dir, output_dir, subject_map, subject_counters):
+    global current_id
     aedat_file = os.path.join(aedat_dir, f"{event_file}.aedat4")
     if not os.path.exists(aedat_file):
         print(f"File not found: {aedat_file}")
@@ -34,15 +36,20 @@ def process_aedat(event_file, group, aedat_dir, output_dir, subject_map, subject
                     base_name = event_file.split("_")[0]
                     if base_name.endswith("2"):
                         base_name = base_name[:-1]
+                    print(base_name)
                     key = (base_name, object_name, action_name)
                     if base_name not in subject_map:
                         subject_map[base_name] = f"s{current_id}"
+                        current_id += 1
                     identifier = subject_map[base_name]
                     if key not in subject_counters:
                         subject_counters[key] = 0
                     counter = subject_counters[key]
+                    dir_path = os.path.join(output_dir, object_name, action_name)
+                    os.makedirs(dir_path, exist_ok=True)
+                    
                     new_name = f"{identifier}_{object_name}_{action_name}_{counter:03d}.npy"
-                    new_path = os.path.join(output_dir, new_name)
+                    new_path = os.path.join(dir_path, new_name)
                     np.save(new_path, {"frames": np.array(frames_in_range), "timestamps": (start_time, end_time)})
                     print(f"Saved: {new_path}")
                     subject_counters[key] += 1
@@ -57,10 +64,9 @@ if __name__ == "__main__":
     os.makedirs(args.output_dir, exist_ok=True)
     csv_data = pd.read_csv(args.csv_file)
     subject_map, subject_counters = {}, {}
-    current_id = 1
 
     grouped = csv_data.groupby("event_id")
     for event_file, group in grouped:
-        process_aedat(event_file, group, args.aedat_dir, args.output_dir, subject_map, subject_counters, current_id)
+        process_aedat(event_file, group, args.aedat_dir, args.output_dir, subject_map, subject_counters)
 
     print("Processing completed.")
