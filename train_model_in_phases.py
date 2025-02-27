@@ -23,9 +23,9 @@ def train_phase_2(base_model_dir, model_name, training_params, data_location, da
         return True
     model = train_utils.get_trained_model(base_model_dir, "weights_{}".format(phase_id - 1))
 
-    model.transfer_learning(num_classes=30)
+    model.transfer_learning(num_classes=25)
 
-    # Transfer Learning using the 30 classes using the pretrained model on the items as the basis
+    # Transfer Learning using the 25 classes using the pretrained model on the items as the basis
     data_loader_train = custom_dataset.get_training_data(training_params, data_location, dataset_dir, only_items=False)
     data_loader_val = custom_dataset.get_validation_data(training_params, data_location, dataset_dir, only_items=False)
     train_utils.common_training(model, data_loader_train, data_loader_val, base_model_dir, model_name=model_name,
