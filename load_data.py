@@ -5,7 +5,7 @@ import yaml
 import os
 
 
-CONFIG_PATH = ""
+CONFIG_PATH = "config.yaml"
 
 
 def get_labels():

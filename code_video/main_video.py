@@ -34,7 +34,7 @@ def train_model(data_location, dataset_dir, dataset_idx, training_params, config
         
         print("\nTotal params: ", sum(p.numel() for p in model.parameters()), flush=True)
 
-        base_model_dir = "/workspace/code_videos/trained_models/{}_{}_{}_{}".format(dataset_dir.split("/")[-1].split("_")[0], m, n_frames, training_params["frames_size"])
+        base_model_dir = "trained_models/{}_{}_{}_{}".format(dataset_dir.split("/")[-1].split("_")[0], m, n_frames, training_params["frames_size"])
         os.makedirs(base_model_dir, exist_ok=True)
 
         config_file_for_model = copy.deepcopy(config_file)
