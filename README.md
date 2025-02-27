@@ -20,10 +20,16 @@ Run the main script to start training or testing data:
 python main.py
 ```
 
-Run the performance script to visualize online inference or attention:
+To visualize online inference or attention, use:  
 ```bash
-python main.py
+python performance_event_model_transformer.py
 ```
+
+**Note:** This script requires a separate Conda environment. Set it up using the provided YAML file:  
+```bash
+conda env create -f environment.yml
+```
+
 
 ## File Structure
 - `main.py` - Main script for training and testing data.  
@@ -33,5 +39,6 @@ python main.py
 - `models/` - Folder containing custom deep learning model architectures.  
 - `data/` - Scripts for splitting data into train, validation, and test.  
 - `ugr_events_gen/` - Scripts for extracting events and videos from AEDAT files.  
-- `code_video/` - Scripts for splitting videos into training, validation, and testing sets.  
+- `code_video/` - The same code as for events, adapted for a video-based approach.
 - `Dockerfile` - Environment setup for running the project using Docker.  
+- `environment.yml` - Conda environment configuration file with dependencies.
