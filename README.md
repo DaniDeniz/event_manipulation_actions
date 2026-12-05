@@ -42,3 +42,12 @@ conda env create -f environment.yml
 - `code_video/` - The same code as for events, adapted for a video-based approach.
 - `Dockerfile` - Environment setup for running the project using Docker.  
 - `environment.yml` - Conda environment configuration file with dependencies.
+
+## Citation
+[1] A. Novo, D. Deniz, C. Fermuller, S.F. Romero, F. Barranco. (2027) "Event-based Vision for Online Inference of Fine-Grained Manipulation Actions ". Engineering Applications of Artificial Intelligence. *[arXiv preprint arXiv:2307.14332](https://arxiv.org/abs/2307.14332)*.
+
+[2] D. Deniz, E. Ros, C. Fermuller, & F. Barranco. (2023). "When Do Neuromorphic Sensors Outperform cameras? Learning from Dynamic Features". In 2023 57th Annual Conference on Information Sciences and Systems (CISS) (pp. 1-6). IEEE.
+
+
+## Acknowledgments
+We acknowledge the Telluride Neuromorphic Cognition Engineering Workshop (http://www.ine-web.org) for the fruitful discussions on neuromorphic cognition and their participants for helping with the recording of the dataset.
